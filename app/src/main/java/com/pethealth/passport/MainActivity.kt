@@ -93,16 +93,23 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-            // Toolbar sits below the status bar/cutout, content above the keyboard.
+            val imeVisible = ime.bottom > 0
+
+            // Draw below the status bar / cutout, and push the content above the keyboard.
+            // Only the content column gets bottom padding; the bottom navigation is hidden
+            // while typing so it no longer competes for the (now shorter) space.
             view.updatePadding(
                 left = bars.left,
                 top = bars.top,
                 right = bars.right,
-                bottom = ime.bottom
+                bottom = if (imeVisible) ime.bottom else 0
             )
-            // Let the bottom navigation's surface color fill the gesture/nav bar area.
+
+            // Show the bottom navigation only when the keyboard is closed, and let its
+            // surface colour fill the gesture / navigation bar area.
+            binding.bottomNav.visibility = if (imeVisible) View.GONE else View.VISIBLE
             binding.bottomNav.updatePadding(
-                bottom = if (ime.bottom > 0) 0 else bars.bottom
+                bottom = if (imeVisible) 0 else bars.bottom
             )
             windowInsets
         }
