@@ -93,6 +93,11 @@
         android:label="@string/tips_title" />
 
     <fragment
+        android:id="@+id/foodSafetyFragment"
+        android:name="com.pethealth.passport.ui.content.FoodSafetyFragment"
+        android:label="@string/food_safety_title" />
+
+    <fragment
         android:id="@+id/quizFragment"
         android:name="com.pethealth.passport.ui.content.QuizFragment"
         android:label="@string/quiz_title" />
