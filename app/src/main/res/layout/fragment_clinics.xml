@@ -16,6 +16,20 @@
         android:text="@string/clinics_hint"
         android:textAppearance="@style/TextAppearance.PetHealth.Body" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnEmergencySearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:text="@string/clinics_emergency_search" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:text="@string/clinics_emergency_note"
+        android:textAppearance="@style/TextAppearance.PetHealth.Label" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerClinics"
         android:layout_width="match_parent"

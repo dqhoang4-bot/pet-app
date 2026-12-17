@@ -38,6 +38,7 @@ class MoreFragment : Fragment() {
         )
 
         binding.cardTips.setOnClickListener { findNavController().navigate(R.id.tipsFragment) }
+        binding.cardFoodSafety.setOnClickListener { findNavController().navigate(R.id.foodSafetyFragment) }
         binding.cardQuiz.setOnClickListener { findNavController().navigate(R.id.quizFragment) }
         binding.cardClinics.setOnClickListener { findNavController().navigate(R.id.clinicsFragment) }
         binding.cardSettings.setOnClickListener { findNavController().navigate(R.id.settingsFragment) }

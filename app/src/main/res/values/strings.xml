@@ -236,12 +236,32 @@
     <string name="clinics_hours">Giờ mở cửa</string>
     <string name="clinics_hours_value">Giờ mở cửa: %1$s</string>
     <string name="clinics_no_app">Không tìm thấy ứng dụng phù hợp trên thiết bị.</string>
+    <string name="clinics_emergency_search">Tìm phòng khám cấp cứu đang mở gần tôi</string>
+    <string name="clinics_emergency_note">Mở Google Maps với vị trí hiện tại và tìm phòng khám thú y cấp cứu đang mở. Kiểm tra trạng thái/giờ nhận bệnh và gọi xác nhận trước khi di chuyển.</string>
+    <string name="clinics_location_permission">Cần quyền vị trí để tìm phòng khám gần bạn.</string>
+    <string name="clinics_location_failed">Không lấy được vị trí hiện tại. Hãy bật dịch vụ vị trí rồi thử lại.</string>
+    <string name="clinics_searching">Đang lấy vị trí…</string>
+    <string name="clinics_location_error">Không thể mở tìm kiếm bản đồ trên thiết bị.</string>
 
 
     <!-- More -->
     <string name="more_title">Thêm</string>
     <string name="more_subtitle">Công cụ, nội dung và cài đặt</string>
     <string name="more_tips_subtitle">Dinh dưỡng, bệnh học và chăm sóc</string>
+    <string name="food_safety_title">Tra cứu thức ăn</string>
+    <string name="food_safety_subtitle">Kiểm tra thực phẩm an toàn cho bé</string>
+    <string name="food_safety_intro">Nhập tên món ăn để tra cứu cảnh báo hoặc lợi ích đã biết. Chọn đúng loài vì mức độ an toàn khác nhau giữa các loài.</string>
+    <string name="food_safety_pet_type">Loài thú cưng</string>
+    <string name="food_safety_search_hint">Ví dụ: sô-cô-la, nho, bí đỏ…</string>
+    <string name="food_safety_check">Tra cứu</string>
+    <string name="food_safety_enter_food">Vui lòng nhập tên món ăn</string>
+    <string name="food_safety_toxic">NGUY HIỂM — không cho ăn</string>
+    <string name="food_safety_caution">CẦN THẬN TRỌNG — chỉ dùng hạn chế</string>
+    <string name="food_safety_beneficial">THƯỜNG CÓ THỂ DÙNG — không thay thế khẩu phần chính</string>
+    <string name="food_safety_unknown">Chưa có dữ liệu cho món ăn này</string>
+    <string name="food_safety_unknown_details">Không có kết quả không đồng nghĩa với an toàn. Đừng cho ăn nếu chưa xác minh; hãy hỏi bác sĩ thú y, nhất là với chim, thỏ và loài khác.</string>
+    <string name="food_safety_serving">Cách dùng/lưu ý: %1$s</string>
+    <string name="food_safety_disclaimer">Thông tin tham khảo ngoại tuyến, hiện bao gồm một số thực phẩm phổ biến cho chó và mèo; dữ liệu chưa đầy đủ và không thay thế tư vấn thú y. Thức ăn an toàn còn tùy lượng ăn, cách chế biến, bệnh nền và từng cá thể. Nếu thú cưng đã ăn phải chất nghi độc, liên hệ bác sĩ thú y ngay; không tự gây nôn.</string>
     <string name="more_quiz_subtitle">%1$d câu hỏi ngắn</string>
     <string name="more_clinics_subtitle">Gọi điện và chỉ đường</string>
     <string name="more_settings_subtitle">Ngôn ngữ, nhắc nhở, hồ sơ</string>
@@ -251,6 +271,14 @@
     <string name="more_section_settings">Cài đặt</string>
     <string name="more_about">Về ứng dụng</string>
     <string name="more_version">Phiên bản %1$s</string>
+
+    <string-array name="food_safety_species">
+        <item>Chó</item>
+        <item>Mèo</item>
+        <item>Thỏ</item>
+        <item>Chim</item>
+        <item>Loài khác</item>
+    </string-array>
 
     <!-- Settings -->
     <string name="settings_title">Cài đặt</string>

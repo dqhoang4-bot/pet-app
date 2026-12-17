@@ -92,6 +92,9 @@ dependencies {
     // Background reminders
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
+    // Current location for nearby emergency clinic search
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
     // Charts & QR
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")

@@ -236,12 +236,32 @@
     <string name="clinics_hours">Opening hours</string>
     <string name="clinics_hours_value">Opening hours: %1$s</string>
     <string name="clinics_no_app">No compatible app found on this device.</string>
+    <string name="clinics_emergency_search">Find nearby open emergency vet clinics</string>
+    <string name="clinics_emergency_note">Opens Google Maps using your current location to search for open emergency veterinary clinics. Check current status/acceptance and call to confirm before travelling.</string>
+    <string name="clinics_location_permission">Location access is needed to find nearby clinics.</string>
+    <string name="clinics_location_failed">Could not get your current location. Turn on location services and try again.</string>
+    <string name="clinics_searching">Getting location…</string>
+    <string name="clinics_location_error">Could not open a maps search on this device.</string>
 
 
     <!-- More -->
     <string name="more_title">More</string>
     <string name="more_subtitle">Tools, content and settings</string>
     <string name="more_tips_subtitle">Nutrition, disease and care</string>
+    <string name="food_safety_title">Food safety lookup</string>
+    <string name="food_safety_subtitle">Check foods for your pet</string>
+    <string name="food_safety_intro">Enter a food to look up known risks or benefits. Select the correct species because safety differs between animals.</string>
+    <string name="food_safety_pet_type">Pet species</string>
+    <string name="food_safety_search_hint">For example: chocolate, grapes, pumpkin…</string>
+    <string name="food_safety_check">Check food</string>
+    <string name="food_safety_enter_food">Please enter a food name</string>
+    <string name="food_safety_toxic">DANGEROUS — do not feed</string>
+    <string name="food_safety_caution">USE CAUTION — limit or avoid</string>
+    <string name="food_safety_beneficial">GENERALLY OK — not a replacement for a complete diet</string>
+    <string name="food_safety_unknown">No entry found for this food</string>
+    <string name="food_safety_unknown_details">No result does not mean safe. Do not feed it until verified; ask a veterinarian, especially for birds, rabbits and other species.</string>
+    <string name="food_safety_serving">Serving / caution: %1$s</string>
+    <string name="food_safety_disclaimer">This offline reference covers only selected common foods for dogs and cats; it is incomplete and does not replace veterinary advice. Safety also depends on amount, preparation, health conditions and the individual pet. If your pet may have eaten a toxic substance, contact a veterinarian immediately; do not induce vomiting yourself.</string>
     <string name="more_quiz_subtitle">%1$d quick questions</string>
     <string name="more_clinics_subtitle">Call and get directions</string>
     <string name="more_settings_subtitle">Language, reminders, profile</string>
@@ -251,6 +271,14 @@
     <string name="more_section_settings">Settings</string>
     <string name="more_about">About</string>
     <string name="more_version">Version %1$s</string>
+
+    <string-array name="food_safety_species">
+        <item>Dog</item>
+        <item>Cat</item>
+        <item>Rabbit</item>
+        <item>Bird</item>
+        <item>Other</item>
+    </string-array>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
