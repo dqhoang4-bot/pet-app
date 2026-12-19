@@ -23,5 +23,6 @@ data class Comment(
     val parentId: Long? = null,
     val authorName: String,
     val content: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val authorUserId: String? = null
 )

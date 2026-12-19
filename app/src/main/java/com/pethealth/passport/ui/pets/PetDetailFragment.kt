@@ -72,6 +72,9 @@ class PetDetailFragment : Fragment() {
         binding.btnEdit.setOnClickListener {
             findNavController().navigate(R.id.petEditFragment, bundleOf("petId" to petId))
         }
+        binding.btnJourney.setOnClickListener {
+            findNavController().navigate(R.id.journeyFragment, bundleOf("petId" to petId))
+        }
         binding.btnAddVaccination.setOnClickListener {
             findNavController().navigate(
                 R.id.vaccinationEditFragment,

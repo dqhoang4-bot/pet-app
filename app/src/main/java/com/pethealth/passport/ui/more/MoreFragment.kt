@@ -41,7 +41,14 @@ class MoreFragment : Fragment() {
         binding.cardFoodSafety.setOnClickListener { findNavController().navigate(R.id.foodSafetyFragment) }
         binding.cardQuiz.setOnClickListener { findNavController().navigate(R.id.quizFragment) }
         binding.cardClinics.setOnClickListener { findNavController().navigate(R.id.clinicsFragment) }
+        binding.cardMeetup.setOnClickListener { findNavController().navigate(R.id.meetupListFragment) }
+        binding.cardAdoption.setOnClickListener { findNavController().navigate(R.id.adoptionListFragment) }
+        binding.cardLostFound.setOnClickListener { findNavController().navigate(R.id.lostFoundListFragment) }
         binding.cardSettings.setOnClickListener { findNavController().navigate(R.id.settingsFragment) }
+        binding.cardProfile.setOnClickListener { findNavController().navigate(R.id.profileFragment) }
+        binding.cardNotifications.setOnClickListener {
+            findNavController().navigate(R.id.notificationFragment)
+        }
         binding.cardScan.setOnClickListener {
             (requireActivity() as MainActivity).startQrScan()
         }

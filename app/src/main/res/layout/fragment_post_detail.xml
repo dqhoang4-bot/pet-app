@@ -93,16 +93,14 @@
                         android:textColor="@color/text_primary"
                         android:textSize="15sp" />
 
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/imgPhoto"
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recyclerImages"
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_m"
-                        android:contentDescription="@string/community_image"
-                        android:scaleType="centerCrop"
+                        android:orientation="horizontal"
                         android:visibility="gone"
-                        app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.PetHealth.Rounded"
-                        app:srcCompat="@drawable/bg_image_placeholder" />
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
                     <View
                         android:layout_width="match_parent"
@@ -137,6 +135,16 @@
                             app:icon="@drawable/ic_comment"
                             app:iconSize="18dp"
                             app:iconTint="@color/text_secondary" />
+
+                        <ImageView
+                            android:id="@+id/btnBookmark"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/community_bookmark"
+                            android:padding="@dimen/space_s"
+                            android:src="@drawable/ic_bookmark_border"
+                            app:tint="@color/text_secondary" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -167,6 +175,37 @@
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:id="@+id/containerReply"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_variant"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingEnd="@dimen/screen_padding"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/txtReplying"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingTop="@dimen/space_xs"
+            android:paddingBottom="@dimen/space_xs"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelReply"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:text="@string/common_cancel"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

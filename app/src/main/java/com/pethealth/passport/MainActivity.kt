@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
             R.id.homeFragment,
             R.id.petListFragment,
             R.id.communityFragment,
+            R.id.meetupListFragment,
             R.id.moreFragment
         )
         val appBarConfiguration = AppBarConfiguration(topLevel)

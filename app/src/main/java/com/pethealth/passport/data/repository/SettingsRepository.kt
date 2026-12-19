@@ -2,9 +2,19 @@ package com.pethealth.passport.data.repository
 
 import android.content.Context
 import androidx.core.content.edit
+import java.util.UUID
 
 class SettingsRepository(context: Context) {
     private val prefs = context.getSharedPreferences("pet_health_settings", Context.MODE_PRIVATE)
+
+    val localUserId: String
+        get() {
+            val existing = prefs.getString("local_user_id", null)
+            if (!existing.isNullOrBlank()) return existing
+            val created = UUID.randomUUID().toString()
+            prefs.edit(commit = true) { putString("local_user_id", created) }
+            return created
+        }
 
     var language: String
         get() = prefs.getString("language", "vi") ?: "vi"

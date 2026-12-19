@@ -124,6 +124,16 @@
                         app:icon="@drawable/ic_qr"
                         app:iconSize="18dp" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnJourney"
+                    style="@style/Widget.PetHealth.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:text="@string/pet_journey"
+                    app:icon="@drawable/ic_calendar"
+                    app:iconSize="18dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

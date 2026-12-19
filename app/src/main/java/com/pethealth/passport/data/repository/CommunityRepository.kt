@@ -1,25 +1,43 @@
 package com.pethealth.passport.data.repository
 
 import android.content.Context
+import com.pethealth.passport.data.local.TransactionRunner
+import com.pethealth.passport.data.local.dao.BookmarkDao
 import com.pethealth.passport.data.local.dao.CommunityDao
+import com.pethealth.passport.data.local.dao.NotificationDao
+import com.pethealth.passport.data.local.dao.ReactionDao
+import com.pethealth.passport.data.local.entity.Bookmark
 import com.pethealth.passport.data.local.entity.Comment
+import com.pethealth.passport.data.local.entity.FeedItem
+import com.pethealth.passport.data.local.entity.Notification
 import com.pethealth.passport.data.local.entity.Post
-import com.pethealth.passport.data.local.model.UpcomingVaccination
-import com.pethealth.passport.util.ImageStore
+import com.pethealth.passport.data.local.entity.PostImage
+import com.pethealth.passport.data.local.entity.Reaction
+import com.pethealth.passport.data.repository.FeedIndexWriter
+import com.pethealth.passport.util.ImageStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 class CommunityRepository(
     private val dao: CommunityDao,
-    private val context: Context,
-    private val settings: SettingsRepository,
-    private val imageStore: ImageStore
+    private val context: Context?,
+    private val ownerNameProvider: () -> String,
+    private val localUserIdProvider: () -> String,
+    private val imageStorage: ImageStorage,
+    private val imageReferences: ImageReferenceChecker,
+    private val reactionDao: ReactionDao,
+    private val bookmarkDao: BookmarkDao,
+    private val notificationDao: NotificationDao,
+    private val transactions: TransactionRunner,
+    private val feedIndex: FeedIndexWriter,
+    private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _cloudEnabled = MutableStateFlow(false)
@@ -30,58 +48,205 @@ class CommunityRepository(
 
     val posts: Flow<List<Post>> = dao.observePosts()
 
+    val bookmarkedPostIds: Flow<Set<Long>> =
+        bookmarkDao.observeBookmarkedPostIds(localUserIdProvider()).map { it.toSet() }
+
     fun post(id: Long): Flow<Post?> = dao.observePost(id)
 
     fun comments(postId: Long): Flow<List<Comment>> = dao.observeComments(postId)
+
+    fun postImages(postId: Long): Flow<List<PostImage>> = dao.observeImages(postId)
+
+    val allPostImages: Flow<List<PostImage>> = dao.observeAllImages()
 
     suspend fun createPost(
         content: String,
         speciesTag: String,
         petName: String,
         imageUri: String?
+    ): Long = createPost(
+        content = content,
+        speciesTag = speciesTag,
+        petName = petName,
+        imageUris = listOfNotNull(imageUri),
+        petId = null,
+        visibility = Post.VISIBILITY_PUBLIC
+    )
+
+    suspend fun createPost(
+        content: String,
+        speciesTag: String,
+        petName: String,
+        imageUris: List<String>,
+        petId: Long? = null,
+        visibility: String = Post.VISIBILITY_PUBLIC
     ): Long {
-        val storedImage = imageUri?.let { imageStore.copyToInternal(it) }
-        val post = Post(
-            authorName = settings.ownerName,
-            petName = petName,
-            speciesTag = speciesTag,
-            content = content.trim(),
-            imageUri = storedImage,
-            pendingSync = true
-        )
-        val id = dao.insertPost(post)
-        pushRemote(id)
-        return id
+        val cleanContent = content.trim()
+        require(cleanContent.isNotEmpty()) { "Post content is required" }
+        require(visibility in Post.VISIBILITIES) { "Unsupported post visibility $visibility" }
+        val cleanUris = imageUris.filter { it.isNotBlank() }
+        require(cleanUris.size <= MAX_IMAGES) { "A post can have at most $MAX_IMAGES images" }
+        val storedImages = copyImages(cleanUris)
+        val now = clock()
+        val actorId = requireLocalUserId()
+        return try {
+            transactions.runInTransaction {
+                val postId = dao.insertPost(
+                    Post(
+                        authorName = ownerNameProvider(),
+                        petName = petName.trim(),
+                        speciesTag = speciesTag,
+                        content = cleanContent,
+                        imageUri = storedImages.firstOrNull(),
+                        createdAt = now,
+                        petId = petId,
+                        visibility = visibility,
+                        authorUserId = actorId
+                    )
+                )
+                if (storedImages.isNotEmpty()) {
+                    dao.insertImages(
+                        storedImages.mapIndexed { index, uri ->
+                            PostImage(postId = postId, imageUri = uri, position = index)
+                        }
+                    )
+                }
+                feedIndex.index(FeedItem.TYPE_POST, postId, now)
+                postId
+            }
+        } catch (t: Throwable) {
+            storedImages.forEach { cleanupImageIfUnused(imageStorage, imageReferences, it) }
+            throw t
+        }
     }
 
     suspend fun toggleLike(postId: Long) {
-        val post = dao.getPost(postId) ?: return
-        val liked = !post.likedByMe
-        val count = (post.likeCount + if (liked) 1 else -1).coerceAtLeast(0)
-        dao.setLike(postId, liked, count)
+        toggleReaction(Reaction.TARGET_POST, postId)
     }
 
-    suspend fun addComment(postId: Long, content: String, parentId: Long? = null) {
-        if (content.isBlank()) return
-        dao.insertComment(
-            Comment(
-                postId = postId,
-                parentId = parentId,
-                authorName = settings.ownerName,
-                content = content.trim()
+    suspend fun toggleReaction(
+        targetType: String,
+        targetId: Long,
+        type: String = Reaction.TYPE_LIKE
+    ): Boolean = transactions.runInTransaction {
+        val actorId = requireLocalUserId()
+        val now = clock()
+        val existing = reactionDao.getReaction(targetType, targetId, actorId, type)
+        if (existing != null) {
+            reactionDao.deleteReaction(existing)
+            updateLegacyCounter(targetType, targetId, actorId, added = false)
+            false
+        } else {
+            reactionDao.insertReaction(
+                Reaction(
+                    targetType = targetType,
+                    targetId = targetId,
+                    userId = actorId,
+                    type = type,
+                    createdAt = now
+                )
             )
-        )
-        dao.bumpCommentCount(postId, 1)
+            updateLegacyCounter(targetType, targetId, actorId, added = true)
+            notifyReaction(targetType, targetId, actorId, now)
+            true
+        }
+    }
+
+    suspend fun toggleBookmark(postId: Long): Boolean = transactions.runInTransaction {
+        val actorId = requireLocalUserId()
+        val post = dao.getPost(postId) ?: throw NoSuchElementException("Post $postId was not found")
+        val existing = bookmarkDao.getBookmark(postId, actorId)
+        if (existing != null) {
+            bookmarkDao.deleteBookmark(existing)
+            false
+        } else {
+            bookmarkDao.insertBookmark(Bookmark(postId = postId, userId = actorId, createdAt = clock()))
+            post
+            true
+        }
+    }
+
+    suspend fun addComment(postId: Long, content: String, parentId: Long? = null): Long {
+        val clean = content.trim()
+        require(clean.isNotEmpty()) { "Comment content is required" }
+        return transactions.runInTransaction {
+            val post = dao.getPost(postId) ?: throw NoSuchElementException("Post $postId was not found")
+            val parent = if (parentId != null) {
+                val value = dao.getComment(parentId)
+                    ?: throw NoSuchElementException("Comment $parentId was not found")
+                require(value.postId == postId) { "Reply parent belongs to another post" }
+                require(value.parentId == null) { "Only one level of replies is supported" }
+                value
+            } else {
+                null
+            }
+            val actorId = requireLocalUserId()
+            val now = clock()
+            val id = dao.insertComment(
+                Comment(
+                    postId = postId,
+                    parentId = parentId,
+                    authorName = ownerNameProvider(),
+                    content = clean,
+                    createdAt = now,
+                    authorUserId = actorId
+                )
+            )
+            dao.bumpCommentCount(postId, 1)
+            val recipient = parent?.authorUserId ?: post.authorUserId
+            if (recipient != null && recipient != actorId) {
+                notificationDao.insert(
+                    Notification(
+                        recipientUserId = recipient,
+                        actorUserId = actorId,
+                        actorName = ownerNameProvider(),
+                        type = if (parent != null) {
+                            Notification.TYPE_REPLY
+                        } else {
+                            Notification.TYPE_COMMENT
+                        },
+                        targetType = Notification.TARGET_POST,
+                        targetId = postId,
+                        message = "${ownerNameProvider()} đã bình luận về bài viết của bạn",
+                        createdAt = now
+                    )
+                )
+            }
+            id
+        }
+    }
+
+    suspend fun deleteComment(commentId: Long) {
+        val comment = dao.getComment(commentId)
+            ?: throw NoSuchElementException("Comment $commentId was not found")
+        require(comment.authorUserId == requireLocalUserId() || (comment.authorUserId == null && comment.authorName == ownerNameProvider())) {
+            "Only the author can delete this comment"
+        }
+        val replies = dao.getReplies(commentId)
+        transactions.runInTransaction {
+            replies.forEach { reply ->
+                reactionDao.deleteForTarget(Reaction.TARGET_COMMENT, reply.id)
+                dao.deleteComment(reply)
+            }
+            reactionDao.deleteForTarget(Reaction.TARGET_COMMENT, commentId)
+            dao.deleteComment(comment)
+            dao.bumpCommentCount(comment.postId, -(replies.size + 1))
+        }
     }
 
     suspend fun deletePost(post: Post) {
-        dao.deletePost(post)
-        val remoteId = post.remoteId ?: return
-        runCatching {
-            if (firebaseReady()) {
-                FirebaseBridge.firestore(context).collection("posts").document(remoteId).delete().await()
-            }
+        require(isPostOwner(post)) { "Only the author can delete this post" }
+        val imageUris = (listOfNotNull(post.imageUri) + dao.getImages(post.id).map { it.imageUri })
+            .filter { it.isNotBlank() }
+            .distinctBy { it.removePrefix("file://") }
+        transactions.runInTransaction {
+            reactionDao.deleteCommentReactionsForPost(post.id)
+            reactionDao.deleteForTarget(Reaction.TARGET_POST, post.id)
+            bookmarkDao.deleteForPost(post.id)
+            dao.deletePost(post)
+            feedIndex.remove(FeedItem.TYPE_POST, post.id)
         }
+        imageUris.forEach { cleanupImageIfUnused(imageStorage, imageReferences, it) }
     }
 
     fun refresh() {
@@ -96,7 +261,7 @@ class CommunityRepository(
         _cloudEnabled.value = true
         _refreshing.value = true
         runCatching {
-            val snapshot = FirebaseBridge.firestore(context)
+            val snapshot = FirebaseBridge.firestore(context!!)
                 .collection("posts")
                 .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .limit(50)
@@ -114,7 +279,7 @@ class CommunityRepository(
                 val comments = doc.getLong("commentCount")?.toInt() ?: 0
                 val existing = dao.getPostByRemoteId(remoteId)
                 if (existing == null) {
-                    dao.insertPost(
+                    val newId = dao.insertPost(
                         Post(
                             remoteId = remoteId,
                             authorName = author,
@@ -127,6 +292,7 @@ class CommunityRepository(
                             pendingSync = false
                         )
                     )
+                    feedIndex.index(FeedItem.TYPE_POST, newId, createdAt)
                 } else {
                     dao.updatePost(
                         existing.copy(
@@ -147,31 +313,92 @@ class CommunityRepository(
         _refreshing.value = false
     }
 
-    private fun pushRemote(postId: Long) {
-        scope.launch {
-            if (!firebaseReady()) return@launch
-            val post = dao.getPost(postId) ?: return@launch
-            _cloudEnabled.value = true
-            runCatching {
-                val data = hashMapOf(
-                    "authorName" to post.authorName,
-                    "petName" to post.petName,
-                    "speciesTag" to post.speciesTag,
-                    "content" to post.content,
-                    "createdAt" to post.createdAt,
-                    "likeCount" to post.likeCount,
-                    "commentCount" to post.commentCount
-                )
-                val ref = FirebaseBridge.firestore(context).collection("posts").add(data).await()
-                dao.setRemoteId(postId, ref.id)
-            }.onFailure {
-                dao.markPending(postId)
-                _cloudEnabled.value = false
+    private suspend fun updateLegacyCounter(
+        targetType: String,
+        targetId: Long,
+        actorId: String,
+        added: Boolean
+    ) {
+        when (targetType) {
+            Reaction.TARGET_POST -> {
+                val post = dao.getPost(targetId) ?: return
+                val delta = if (added) 1 else -1
+                dao.setLike(targetId, added, (post.likeCount + delta).coerceAtLeast(0))
             }
+            Reaction.TARGET_COMMENT -> {
+                dao.getComment(targetId)
+                    ?: throw NoSuchElementException("Comment $targetId was not found")
+            }
+            else -> Unit
         }
     }
 
-    private fun firebaseReady(): Boolean = FirebaseBridge.isAvailable(context)
+    private suspend fun notifyReaction(
+        targetType: String,
+        targetId: Long,
+        actorId: String,
+        now: Long
+    ) {
+        val recipient: String?
+        val notifyTargetId: Long
+        if (targetType == Reaction.TARGET_POST) {
+            val post = dao.getPost(targetId)
+            recipient = post?.authorUserId
+            notifyTargetId = targetId
+        } else if (targetType == Reaction.TARGET_COMMENT) {
+            val comment = dao.getComment(targetId)
+            recipient = comment?.authorUserId
+            notifyTargetId = comment?.postId ?: targetId
+        } else {
+            recipient = null
+            notifyTargetId = targetId
+        }
+        if (recipient != null && recipient != actorId) {
+            notificationDao.insert(
+                Notification(
+                    recipientUserId = recipient,
+                    actorUserId = actorId,
+                    actorName = ownerNameProvider(),
+                    type = Notification.TYPE_REACTION,
+                    targetType = Notification.TARGET_POST,
+                    targetId = notifyTargetId,
+                    message = "${ownerNameProvider()} đã thả cảm xúc về nội dung của bạn",
+                    createdAt = now
+                )
+            )
+        }
+    }
+
+    private suspend fun copyImages(uris: List<String>): List<String> {
+        val stored = mutableListOf<String>()
+        try {
+            uris.forEach { uri ->
+                val copied = imageStorage.copyToInternal(uri)
+                    ?: throw IllegalStateException("Could not copy post image to internal storage")
+                stored.add(copied)
+            }
+        } catch (t: Throwable) {
+            stored.forEach { cleanupImageIfUnused(imageStorage, imageReferences, it) }
+            throw t
+        }
+        return stored
+    }
+
+    private fun isPostOwner(post: Post): Boolean {
+        val actorId = localUserIdProvider()
+        return post.authorUserId?.let { it == actorId }
+            ?: (post.authorName == ownerNameProvider())
+    }
+
+    private fun requireLocalUserId(): String =
+        localUserIdProvider().takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Local user ID is not available")
+
+    private fun firebaseReady(): Boolean = context != null && FirebaseBridge.isAvailable(context)
+
+    companion object {
+        const val MAX_IMAGES = 10
+    }
 }
 
 /**
