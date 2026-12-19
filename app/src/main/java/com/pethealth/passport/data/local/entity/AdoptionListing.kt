@@ -40,7 +40,6 @@ data class AdoptionListing(
 ) {
     companion object {
         const val STATUS_AVAILABLE = "available"
-        const val STATUS_PENDING = "pending"
         const val STATUS_ADOPTED = "adopted"
         const val STATUS_CLOSED = "closed"
     }

@@ -42,6 +42,11 @@ class LostFoundEditViewModel(
                     if (!lostFoundRepository.isOwnerOfReport(reportId)) {
                         throw SecurityException("Only the report owner can edit this report")
                     }
+                    if (loadedReport.status != LostFoundReport.STATUS_ACTIVE) {
+                        throw IllegalStateException(
+                            "Lost/found report $reportId cannot be edited from status ${loadedReport.status}"
+                        )
+                    }
                     _report.value = loadedReport
                 } catch (error: CancellationException) {
                     throw error

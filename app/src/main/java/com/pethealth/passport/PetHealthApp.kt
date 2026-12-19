@@ -42,6 +42,7 @@ class PetHealthApp : Application() {
 
         appScope.launch {
             container.seeder.seedIfNeeded()
+            container.database.feedDao().cleanupOrphans()
             container.communityRepository.refreshRemote()
         }
     }

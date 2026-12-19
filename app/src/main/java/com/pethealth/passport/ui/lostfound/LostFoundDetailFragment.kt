@@ -82,7 +82,7 @@ class LostFoundDetailFragment : Fragment() {
                 currentReport = report
                 bindReport(report)
                 val isActive = report.status == LostFoundReport.STATUS_ACTIVE
-                binding.ownerActions.visible(state.loaded && state.isOwner)
+                binding.ownerActions.visible(state.loaded && state.isOwner && isActive)
                 binding.btnMarkReunited.isEnabled = isActive
                 binding.btnCloseReport.isEnabled = isActive
                 binding.sightingForm.visible(state.loaded && isActive)

@@ -15,7 +15,10 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("listingId")]
+    indices = [
+        Index("listingId"),
+        Index(value = ["listingId", "applicantUserId"], unique = true)
+    ]
 )
 data class AdoptionApplication(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,

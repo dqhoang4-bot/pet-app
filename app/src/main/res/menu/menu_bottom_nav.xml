@@ -13,6 +13,10 @@
         android:icon="@drawable/ic_forum"
         android:title="@string/nav_community" />
     <item
+        android:id="@+id/meetupListFragment"
+        android:icon="@drawable/ic_map"
+        android:title="@string/nav_meetups" />
+    <item
         android:id="@+id/moreFragment"
         android:icon="@drawable/ic_more"
         android:title="@string/nav_more" />

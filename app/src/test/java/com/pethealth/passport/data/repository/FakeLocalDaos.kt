@@ -6,19 +6,9 @@ import com.pethealth.passport.data.local.entity.AdoptionApplication
 import com.pethealth.passport.data.local.entity.AdoptionListing
 import com.pethealth.passport.data.local.entity.LostFoundReport
 import com.pethealth.passport.data.local.entity.LostFoundSighting
-import com.pethealth.passport.util.ImageStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-
-internal fun unusedImageStore(): ImageStore {
-    val unsafeClass = Class.forName("sun.misc.Unsafe")
-    val unsafeField = unsafeClass.getDeclaredField("theUnsafe").apply { isAccessible = true }
-    val unsafe = unsafeField.get(null)
-    return unsafeClass
-        .getMethod("allocateInstance", Class::class.java)
-        .invoke(unsafe, ImageStore::class.java) as ImageStore
-}
 
 internal class FakeAdoptionDao : AdoptionDao() {
     private val listings = MutableStateFlow<List<AdoptionListing>>(emptyList())
@@ -64,6 +54,14 @@ internal class FakeAdoptionDao : AdoptionDao() {
     override suspend fun getApplication(id: Long): AdoptionApplication? =
         applications.value.firstOrNull { it.id == id }
 
+    override suspend fun getApplicationByApplicant(
+        listingId: Long,
+        applicantUserId: String
+    ): AdoptionApplication? =
+        applications.value.firstOrNull {
+            it.listingId == listingId && it.applicantUserId == applicantUserId
+        }
+
     override suspend fun insertApplication(application: AdoptionApplication): Long {
         val id = nextApplicationId++
         applications.value = applications.value + application.copy(id = id)
@@ -78,6 +76,14 @@ internal class FakeAdoptionDao : AdoptionDao() {
 
     override suspend fun deleteApplication(application: AdoptionApplication) {
         applications.value = applications.value.filterNot { it.id == application.id }
+    }
+
+    override suspend fun deleteAllApplications() {
+        applications.value = emptyList()
+    }
+
+    override suspend fun deleteAllListings() {
+        listings.value = emptyList()
     }
 
     override suspend fun acceptPendingApplication(
@@ -102,9 +108,7 @@ internal class FakeAdoptionDao : AdoptionDao() {
 
     override suspend fun markListingAdopted(listingId: Long, now: Long): Int {
         val listing = listings.value.firstOrNull {
-            it.id == listingId &&
-                (it.status == AdoptionListing.STATUS_AVAILABLE ||
-                    it.status == AdoptionListing.STATUS_PENDING)
+            it.id == listingId && it.status == AdoptionListing.STATUS_AVAILABLE
         } ?: return 0
         listings.value = listings.value.map {
             if (it.id == listing.id) {
@@ -181,6 +185,11 @@ internal class FakeLostFoundDao : LostFoundDao {
             items.filter { it.reportId == reportId }.sortedByDescending(LostFoundSighting::createdAt)
         }
 
+    override suspend fun getSightings(reportId: Long): List<LostFoundSighting> =
+        sightings.value
+            .filter { it.reportId == reportId }
+            .sortedByDescending(LostFoundSighting::createdAt)
+
     override suspend fun getSighting(id: Long): LostFoundSighting? =
         sightings.value.firstOrNull { it.id == id }
 
@@ -196,5 +205,13 @@ internal class FakeLostFoundDao : LostFoundDao {
 
     override suspend fun deleteSighting(sighting: LostFoundSighting) {
         sightings.value = sightings.value.filterNot { it.id == sighting.id }
+    }
+
+    override suspend fun deleteAllSightings() {
+        sightings.value = emptyList()
+    }
+
+    override suspend fun deleteAllReports() {
+        reports.value = emptyList()
     }
 }

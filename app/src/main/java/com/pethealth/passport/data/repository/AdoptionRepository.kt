@@ -1,16 +1,21 @@
 package com.pethealth.passport.data.repository
 
+import com.pethealth.passport.data.local.TransactionRunner
 import com.pethealth.passport.data.local.dao.AdoptionDao
 import com.pethealth.passport.data.local.entity.AdoptionApplication
 import com.pethealth.passport.data.local.entity.AdoptionListing
-import com.pethealth.passport.util.ImageStore
+import com.pethealth.passport.data.local.entity.FeedItem
+import com.pethealth.passport.util.ImageStorage
 import kotlinx.coroutines.flow.Flow
 
 class AdoptionRepository(
     private val dao: AdoptionDao,
-    private val imageStore: ImageStore,
+    private val imageStorage: ImageStorage,
+    private val imageReferences: ImageReferenceChecker,
+    private val transactions: TransactionRunner,
     private val localUserIdProvider: () -> String,
-    private val displayNameProvider: () -> String
+    private val displayNameProvider: () -> String,
+    private val feedIndex: FeedIndexWriter = NoOpFeedIndexWriter
 ) {
     val listings: Flow<List<AdoptionListing>> = dao.observeListings()
 
@@ -36,17 +41,26 @@ class AdoptionRepository(
     ): Long {
         val creatorUserId = requireLocalUserId()
         val imageUri = copyImage(listing.imageUri)
-        return dao.insertListing(
-            listing.copy(
-                id = 0L,
-                creatorUserId = creatorUserId,
-                creatorName = displayNameProvider(),
-                imageUri = imageUri,
-                status = AdoptionListing.STATUS_AVAILABLE,
-                createdAt = now,
-                updatedAt = now
-            )
-        )
+        return try {
+            transactions.runInTransaction {
+                val id = dao.insertListing(
+                    listing.copy(
+                        id = 0L,
+                        creatorUserId = creatorUserId,
+                        creatorName = displayNameProvider(),
+                        imageUri = imageUri,
+                        status = AdoptionListing.STATUS_AVAILABLE,
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                )
+                feedIndex.index(FeedItem.TYPE_ADOPTION, id, now)
+                id
+            }
+        } catch (t: Throwable) {
+            cleanupImageIfUnused(imageStorage, imageReferences, imageUri)
+            throw t
+        }
     }
 
     suspend fun updateListing(
@@ -55,16 +69,27 @@ class AdoptionRepository(
     ) {
         val existing = getListing(listing.id)
         requireOwner(existing.creatorUserId, "edit this adoption listing")
-        dao.updateListing(
-            listing.copy(
-                creatorUserId = existing.creatorUserId,
-                creatorName = existing.creatorName,
-                imageUri = copyImage(listing.imageUri),
-                status = existing.status,
-                createdAt = existing.createdAt,
-                updatedAt = now
+        check(
+            existing.status != AdoptionListing.STATUS_ADOPTED &&
+                existing.status != AdoptionListing.STATUS_CLOSED
+        ) { "Adoption listing ${listing.id} cannot be edited from status ${existing.status}" }
+        val newImageUri = copyImage(listing.imageUri)
+        try {
+            dao.updateListing(
+                listing.copy(
+                    creatorUserId = existing.creatorUserId,
+                    creatorName = existing.creatorName,
+                    imageUri = newImageUri,
+                    status = existing.status,
+                    createdAt = existing.createdAt,
+                    updatedAt = now
+                )
             )
-        )
+        } catch (t: Throwable) {
+            cleanupImageIfUnused(imageStorage, imageReferences, newImageUri)
+            throw t
+        }
+        cleanupImageIfUnused(imageStorage, imageReferences, existing.imageUri)
     }
 
     suspend fun closeListing(id: Long, now: Long = System.currentTimeMillis()) {
@@ -74,15 +99,22 @@ class AdoptionRepository(
             listing.status != AdoptionListing.STATUS_ADOPTED &&
                 listing.status != AdoptionListing.STATUS_CLOSED
         ) { "Adoption listing $id cannot be closed from status ${listing.status}" }
-        dao.updateListing(
-            listing.copy(status = AdoptionListing.STATUS_CLOSED, updatedAt = now)
-        )
+        transactions.runInTransaction {
+            dao.updateListing(
+                listing.copy(status = AdoptionListing.STATUS_CLOSED, updatedAt = now)
+            )
+            feedIndex.remove(FeedItem.TYPE_ADOPTION, id)
+        }
     }
 
     suspend fun deleteListing(id: Long) {
         val listing = getListing(id)
         requireOwner(listing.creatorUserId, "delete this adoption listing")
-        dao.deleteListing(listing)
+        transactions.runInTransaction {
+            dao.deleteListing(listing)
+            feedIndex.remove(FeedItem.TYPE_ADOPTION, id)
+        }
+        cleanupImageIfUnused(imageStorage, imageReferences, listing.imageUri)
     }
 
     suspend fun applyForAdoption(
@@ -93,27 +125,50 @@ class AdoptionRepository(
         now: Long = System.currentTimeMillis()
     ): Long {
         val applicantUserId = requireLocalUserId()
-        val listing = getListing(listingId)
-        check(listing.creatorUserId != applicantUserId) {
-            "You cannot apply to your own adoption listing"
-        }
-        check(
-            listing.status != AdoptionListing.STATUS_ADOPTED &&
-                listing.status != AdoptionListing.STATUS_CLOSED
-        ) { "Adoption listing $listingId is not accepting applications" }
+        val applicantName = displayNameProvider()
+        return transactions.runInTransaction {
+            val listing = getListing(listingId)
+            check(listing.creatorUserId != applicantUserId) {
+                "You cannot apply to your own adoption listing"
+            }
+            check(
+                listing.status != AdoptionListing.STATUS_ADOPTED &&
+                    listing.status != AdoptionListing.STATUS_CLOSED
+            ) { "Adoption listing $listingId is not accepting applications" }
 
-        return dao.insertApplication(
-            AdoptionApplication(
-                listingId = listingId,
-                applicantUserId = applicantUserId,
-                applicantName = displayNameProvider(),
-                contactPhone = contactPhone.trim(),
-                contactEmail = contactEmail.trim(),
-                message = message.trim(),
-                createdAt = now,
-                updatedAt = now
-            )
-        )
+            val existing = dao.getApplicationByApplicant(listingId, applicantUserId)
+            if (existing == null) {
+                dao.insertApplication(
+                    AdoptionApplication(
+                        listingId = listingId,
+                        applicantUserId = applicantUserId,
+                        applicantName = applicantName,
+                        contactPhone = contactPhone.trim(),
+                        contactEmail = contactEmail.trim(),
+                        message = message.trim(),
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                )
+            } else {
+                check(
+                    existing.status == AdoptionApplication.STATUS_REJECTED ||
+                        existing.status == AdoptionApplication.STATUS_CANCELLED
+                ) { "You already have an active application for adoption listing $listingId" }
+                dao.updateApplication(
+                    existing.copy(
+                        applicantName = applicantName,
+                        contactPhone = contactPhone.trim(),
+                        contactEmail = contactEmail.trim(),
+                        message = message.trim(),
+                        status = AdoptionApplication.STATUS_PENDING,
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                )
+                existing.id
+            }
+        }
     }
 
     suspend fun acceptApplication(
@@ -123,7 +178,10 @@ class AdoptionRepository(
     ) {
         val listing = getListing(listingId)
         requireOwner(listing.creatorUserId, "accept an adoption application")
-        dao.acceptApplicationTransaction(listingId, applicationId, now)
+        transactions.runInTransaction {
+            dao.acceptApplicationTransaction(listingId, applicationId, now)
+            feedIndex.remove(FeedItem.TYPE_ADOPTION, listingId)
+        }
     }
 
     suspend fun rejectApplication(
@@ -163,7 +221,7 @@ class AdoptionRepository(
 
     private fun copyImage(imageUri: String?): String? {
         if (imageUri == null) return null
-        return imageStore.copyToInternal(imageUri)
+        return imageStorage.copyToInternal(imageUri)
             ?: throw IllegalStateException("Could not copy adoption listing image to internal storage")
     }
 
