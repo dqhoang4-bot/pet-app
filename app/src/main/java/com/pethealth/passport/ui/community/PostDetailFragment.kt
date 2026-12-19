@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -36,7 +37,25 @@ class PostDetailFragment : Fragment() {
     }
 
     private val imagesAdapter = ImageStripAdapter()
-    private val adapter = CommentAdapter { comment -> startReply(comment) }
+    private val adapter = CommentAdapter(
+        onReply = { comment -> startReply(comment) },
+        onLikeComment = { comment ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { viewModel.toggleCommentReaction(comment.id) }
+            }
+        },
+        onOpenAuthor = { comment ->
+            val authorId = comment.authorUserId ?: return@CommentAdapter
+            if (authorId == container.settings.localUserId) {
+                findNavController().navigate(R.id.profileFragment)
+            } else {
+                findNavController().navigate(
+                    R.id.ownerProfileFragment,
+                    bundleOf("ownerUserId" to authorId)
+                )
+            }
+        }
+    )
     private var currentPost: Post? = null
     private var replyParentId: Long? = null
 
@@ -66,6 +85,18 @@ class PostDetailFragment : Fragment() {
         }
         binding.btnDelete.setOnClickListener { confirmDelete() }
         binding.btnCancelReply.setOnClickListener { clearReply() }
+        binding.txtAuthor.setOnClickListener {
+            val post = currentPost ?: return@setOnClickListener
+            val authorId = post.authorUserId ?: return@setOnClickListener
+            if (authorId == container.settings.localUserId) {
+                findNavController().navigate(R.id.profileFragment)
+            } else {
+                findNavController().navigate(
+                    R.id.ownerProfileFragment,
+                    bundleOf("ownerUserId" to authorId)
+                )
+            }
+        }
 
         collectFlow(viewModel.state) { state ->
             val post = state.post
@@ -73,6 +104,7 @@ class PostDetailFragment : Fragment() {
             currentPost = post
             bindPost(post, state)
             adapter.submitList(state.comments)
+            adapter.submitReactions(state.commentReactionCounts, state.reactedCommentIds)
             binding.txtNoComments.visible(state.comments.isEmpty())
             binding.recyclerComments.visible(state.comments.isNotEmpty())
         }

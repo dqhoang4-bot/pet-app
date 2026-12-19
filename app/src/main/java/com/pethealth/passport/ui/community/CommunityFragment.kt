@@ -1,12 +1,9 @@
 package com.pethealth.passport.ui.community
 
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
@@ -17,12 +14,10 @@ import androidx.navigation.fragment.findNavController
 import com.google.android.material.chip.Chip
 import com.pethealth.passport.R
 import com.pethealth.passport.data.local.entity.FeedItem
-import com.pethealth.passport.data.local.entity.Pet
+import com.pethealth.passport.data.local.entity.LostFoundReport
 import com.pethealth.passport.data.local.entity.Post
 import com.pethealth.passport.data.local.model.FeedEntry
-import com.pethealth.passport.data.model.Species
 import com.pethealth.passport.databinding.FragmentCommunityBinding
-import com.pethealth.passport.ui.common.ImageStripAdapter
 import com.pethealth.passport.ui.common.collectFlow
 import com.pethealth.passport.ui.common.container
 import com.pethealth.passport.ui.common.toast
@@ -40,7 +35,8 @@ class CommunityFragment : Fragment() {
             CommunityViewModel(
                 container.feedRepository,
                 container.communityRepository,
-                container.petRepository
+                container.followRepository,
+                container.storyRepository
             )
         }
     }
@@ -62,33 +58,15 @@ class CommunityFragment : Fragment() {
             onBookmark = { postId ->
                 viewLifecycleOwner.lifecycleScope.launch { viewModel.toggleBookmark(postId) }
             },
-            onDelete = { post -> confirmDelete(post) }
+            onDelete = { post -> confirmDelete(post) },
+            onOpenAuthor = { entry -> openAuthor(entry) },
+            onOpenPet = { post -> openPetProfile(post) }
         )
     }
 
-    private val selectedImagesAdapter = ImageStripAdapter { uri ->
-        selectedImages.remove(uri)
-        renderSelectedImages()
-    }
-
-    private val selectedImages = mutableListOf<String>()
-    private var pets: List<Pet> = emptyList()
-    private var petIds: List<Long> = emptyList()
-    private var selectedPetId: Long? = null
-    private var chipsReady = false
-
-    private val pickImages = registerForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
-    ) { uris: List<Uri> ->
-        val remaining = (CommunityRepositoryLimits.MAX_POST_IMAGES - selectedImages.size).coerceAtLeast(0)
-        uris.take(remaining).forEach { uri ->
-            val value = uri.toString()
-            if (value !in selectedImages) selectedImages.add(value)
-        }
-        if (uris.size > remaining && remaining < uris.size) {
-            toast(getString(R.string.community_image_limit, CommunityRepositoryLimits.MAX_POST_IMAGES))
-        }
-        renderSelectedImages()
+    private val storyAdapter = StoryAdapter { story ->
+        StoryViewerDialogFragment.newInstance(story.id)
+            .show(childFragmentManager, StoryViewerDialogFragment.TAG)
     }
 
     override fun onCreateView(
@@ -103,20 +81,30 @@ class CommunityFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.recyclerPosts.adapter = adapter
-        binding.recyclerSelectedImages.adapter = selectedImagesAdapter
+        binding.recyclerStories.adapter = storyAdapter
         binding.swipeRefresh.setOnRefreshListener { viewModel.refresh() }
-        binding.btnPickImages.setOnClickListener { pickImages.launch("image/*") }
-        binding.btnPublish.setOnClickListener { publish() }
+        binding.fabCreate.setOnClickListener { showComposerSheet() }
+        binding.btnAddStory.setOnClickListener {
+            StoryComposerSheet().show(childFragmentManager, "story_composer")
+        }
         buildFilterChips()
 
         collectFlow(viewModel.state) { state ->
-            pets = state.pets
-            bindPets()
             adapter.submitList(state.entries)
             adapter.submitBookmarks(state.bookmarkedPostIds)
+            storyAdapter.submitList(state.stories)
             binding.swipeRefresh.isRefreshing = state.refreshing
             binding.txtEmpty.visible(state.entries.isEmpty())
             binding.recyclerPosts.visible(state.entries.isNotEmpty())
+            if (state.entries.isEmpty() && state.filterKey == CommunityViewModel.FILTER_FOLLOWING) {
+                binding.txtEmpty.setText(R.string.following_feed_empty)
+                binding.txtEmpty.setOnClickListener {
+                    findNavController().navigate(R.id.petDiscoveryFragment)
+                }
+            } else {
+                binding.txtEmpty.setText(R.string.community_empty)
+                binding.txtEmpty.setOnClickListener(null)
+            }
             binding.txtStatus.text = getString(
                 if (state.cloudEnabled) R.string.community_cloud else R.string.community_offline
             )
@@ -127,80 +115,65 @@ class CommunityFragment : Fragment() {
         }
     }
 
+    private fun showComposerSheet() {
+        val sheet = CommunityComposerBottomSheet().apply {
+            onAction = { action -> handleComposerAction(action) }
+        }
+        sheet.show(childFragmentManager, CommunityComposerBottomSheet.TAG)
+    }
+
+    private fun handleComposerAction(action: String) {
+        when (action) {
+            CommunityComposerBottomSheet.ACTION_POST -> {
+                findNavController().navigate(R.id.createPostFragment)
+            }
+            CommunityComposerBottomSheet.ACTION_ADOPTION -> {
+                findNavController().navigate(
+                    R.id.adoptionEditFragment,
+                    bundleOf("listingId" to 0L)
+                )
+            }
+            CommunityComposerBottomSheet.ACTION_LOST -> {
+                findNavController().navigate(
+                    R.id.lostFoundEditFragment,
+                    bundleOf(
+                        "reportId" to 0L,
+                        "initialKind" to LostFoundReport.KIND_LOST
+                    )
+                )
+            }
+            CommunityComposerBottomSheet.ACTION_FOUND -> {
+                findNavController().navigate(
+                    R.id.lostFoundEditFragment,
+                    bundleOf(
+                        "reportId" to 0L,
+                        "initialKind" to LostFoundReport.KIND_FOUND
+                    )
+                )
+            }
+            CommunityComposerBottomSheet.ACTION_QUICK_STATUS -> {
+                QuickStatusSheet().show(childFragmentManager, "quick_status_sheet")
+            }
+        }
+    }
+
     private fun buildFilterChips() {
         val options = listOf(
             null to R.string.community_all,
-            FeedItem.TYPE_POST to R.string.feed_type_post,
-            FeedItem.TYPE_ADOPTION to R.string.feed_type_adoption,
-            FeedItem.TYPE_LOST to R.string.feed_type_lost,
-            FeedItem.TYPE_FOUND to R.string.feed_type_found,
-            FeedItem.TYPE_MEETUP to R.string.feed_type_meetup
+            CommunityViewModel.FILTER_POST to R.string.feed_type_post,
+            CommunityViewModel.FILTER_ADOPTION to R.string.feed_type_adoption,
+            CommunityViewModel.FILTER_LOST_FOUND to R.string.community_filter_lost_found,
+            CommunityViewModel.FILTER_FOLLOWING to R.string.community_filter_following
         )
-        options.forEachIndexed { index, (type, labelRes) ->
+        options.forEachIndexed { index, (key, labelRes) ->
             val chip = Chip(requireContext()).apply {
                 text = getString(labelRes)
                 isCheckable = true
                 isChecked = index == 0
-                tag = type
-                setOnClickListener { viewModel.setFilter(type) }
+                tag = key
+                setOnClickListener { viewModel.setFilter(key) }
             }
             binding.chipSpecies.addView(chip)
-        }
-        chipsReady = true
-    }
-
-    private fun bindPets() {
-        val labels = mutableListOf(getString(R.string.community_no_pet_attached))
-        labels.addAll(pets.map { "${it.name} (${getString(Species.option(it.species).labelRes)})" })
-        petIds = pets.map { it.id }
-        binding.actvComposerPet.setAdapter(
-            ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, labels)
-        )
-        if (selectedPetId == null || selectedPetId !in petIds) {
-            selectedPetId = null
-            binding.actvComposerPet.setText(labels.first(), false)
-        }
-        binding.actvComposerPet.setOnItemClickListener { _, _, position, _ ->
-            selectedPetId = if (position == 0) null else petIds.getOrNull(position - 1)
-        }
-    }
-
-    private fun renderSelectedImages() {
-        selectedImagesAdapter.submitList(selectedImages.toList())
-        binding.recyclerSelectedImages.visible(selectedImages.isNotEmpty())
-    }
-
-    private fun publish() {
-        val content = binding.editPostContent.text?.toString()?.trim().orEmpty()
-        if (content.isBlank()) {
-            toast(getString(R.string.community_content_required))
-            return
-        }
-        val pet = pets.firstOrNull { it.id == selectedPetId }
-        val visibility = if (binding.chkPrivate.isChecked) {
-            Post.VISIBILITY_PRIVATE
-        } else {
-            Post.VISIBILITY_PUBLIC
-        }
-        viewLifecycleOwner.lifecycleScope.launch {
-            runCatching {
-                viewModel.createPost(
-                    content = content,
-                    speciesTag = pet?.species ?: "other",
-                    petName = pet?.name.orEmpty(),
-                    imageUris = selectedImages.toList(),
-                    petId = pet?.id,
-                    visibility = visibility
-                )
-            }.onSuccess {
-                binding.editPostContent.setText("")
-                binding.chkPrivate.isChecked = false
-                selectedImages.clear()
-                renderSelectedImages()
-                toast(getString(R.string.community_posted))
-            }.onFailure {
-                toast(getString(R.string.community_publish_error))
-            }
         }
     }
 
@@ -210,10 +183,6 @@ class CommunityFragment : Fragment() {
                 R.id.postDetailFragment,
                 bundleOf("postId" to entry.sourceId)
             )
-            FeedItem.TYPE_MEETUP -> findNavController().navigate(
-                R.id.meetupDetailFragment,
-                bundleOf("meetupId" to entry.sourceId)
-            )
             FeedItem.TYPE_ADOPTION -> findNavController().navigate(
                 R.id.adoptionDetailFragment,
                 bundleOf("listingId" to entry.sourceId)
@@ -222,6 +191,37 @@ class CommunityFragment : Fragment() {
                 R.id.lostFoundDetailFragment,
                 bundleOf("reportId" to entry.sourceId)
             )
+        }
+    }
+
+    private fun openAuthor(entry: FeedEntry) {
+        val authorId = entry.authorId ?: return
+        if (authorId == container.settings.localUserId) {
+            findNavController().navigate(R.id.profileFragment)
+        } else {
+            findNavController().navigate(
+                R.id.ownerProfileFragment,
+                bundleOf("ownerUserId" to authorId)
+            )
+        }
+    }
+
+    private fun openPetProfile(post: Post) {
+        if (post.petName.isBlank()) return
+        val authorId = post.authorUserId ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val profile = container.petProfileRepository.findProfile(
+                authorId,
+                post.petName
+            ) ?: container.petProfileRepository.findProfileByOwner(authorId)
+            if (profile != null) {
+                findNavController().navigate(
+                    R.id.petProfileDetailFragment,
+                    bundleOf("profileId" to profile.id)
+                )
+            } else {
+                toast(getString(R.string.profile_not_found))
+            }
         }
     }
 
@@ -244,8 +244,4 @@ class CommunityFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
-}
-
-private object CommunityRepositoryLimits {
-    const val MAX_POST_IMAGES = 10
 }

@@ -51,7 +51,7 @@ class SettingsViewModel(
     }
 
     suspend fun resetDemoData() {
-        seeder.reset()
+        seeder.resetDemoData()
         _state.value = read()
     }
 }

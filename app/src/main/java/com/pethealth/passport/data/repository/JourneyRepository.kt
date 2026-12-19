@@ -18,13 +18,15 @@ class JourneyRepository(
     private val imageReferences: ImageReferenceChecker,
     private val userIdProvider: () -> String,
     private val postCreator: CommunityPostCreator,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val showLocalPersonalData: () -> Boolean = { true }
 ) {
     val currentUserId: String
         get() = userIdProvider()
 
     fun timeline(petId: Long): Flow<List<PetMemoryWithImages>> =
         dao.observeTimeline(petId).map { entries ->
+            if (!showLocalPersonalData()) return@map emptyList()
             entries
                 .map { entry ->
                     entry.copy(images = entry.images.sortedWith(IMAGE_ORDER))
@@ -34,10 +36,12 @@ class JourneyRepository(
 
     fun memory(id: Long): Flow<PetMemoryWithImages?> =
         dao.observeMemory(id).map { entry ->
+            if (!showLocalPersonalData()) return@map null
             entry?.copy(images = entry.images.sortedWith(IMAGE_ORDER))
         }
 
-    suspend fun getMemory(id: Long): PetMemory? = dao.getMemory(id)
+    suspend fun getMemory(id: Long): PetMemory? =
+        if (showLocalPersonalData()) dao.getMemory(id) else null
 
     suspend fun createMemory(
         petId: Long,

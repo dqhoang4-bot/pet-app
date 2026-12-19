@@ -41,9 +41,31 @@ class MoreFragment : Fragment() {
         binding.cardFoodSafety.setOnClickListener { findNavController().navigate(R.id.foodSafetyFragment) }
         binding.cardQuiz.setOnClickListener { findNavController().navigate(R.id.quizFragment) }
         binding.cardClinics.setOnClickListener { findNavController().navigate(R.id.clinicsFragment) }
-        binding.cardMeetup.setOnClickListener { findNavController().navigate(R.id.meetupListFragment) }
-        binding.cardAdoption.setOnClickListener { findNavController().navigate(R.id.adoptionListFragment) }
-        binding.cardLostFound.setOnClickListener { findNavController().navigate(R.id.lostFoundListFragment) }
+        binding.cardMyPosts.setOnClickListener { findNavController().navigate(R.id.myPostsFragment) }
+        binding.cardAccount.setOnClickListener {
+            findNavController().navigate(R.id.accountFragment)
+        }
+        binding.cardBookmarkedPosts.setOnClickListener {
+            findNavController().navigate(R.id.bookmarkedPostsFragment)
+        }
+        binding.cardMyAdoptionListings.setOnClickListener {
+            findNavController().navigate(R.id.adoptionMyListingsFragment)
+        }
+        binding.cardMyAdoptionApplications.setOnClickListener {
+            findNavController().navigate(R.id.adoptionMyApplicationsFragment)
+        }
+        binding.cardMyLostFoundReports.setOnClickListener {
+            findNavController().navigate(R.id.lostFoundMyReportsFragment)
+        }
+        binding.cardMyEvents.setOnClickListener {
+            findNavController().navigate(R.id.meetupMyEventsFragment)
+        }
+        binding.cardMyEventParticipation.setOnClickListener {
+            findNavController().navigate(R.id.meetupMyParticipationFragment)
+        }
+        binding.cardPetDiscovery.setOnClickListener {
+            findNavController().navigate(R.id.petDiscoveryFragment)
+        }
         binding.cardSettings.setOnClickListener { findNavController().navigate(R.id.settingsFragment) }
         binding.cardProfile.setOnClickListener { findNavController().navigate(R.id.profileFragment) }
         binding.cardNotifications.setOnClickListener {

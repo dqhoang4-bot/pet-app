@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -16,6 +17,7 @@ import com.pethealth.passport.databinding.FragmentMeetupDetailBinding
 import com.pethealth.passport.ui.common.ImageStripAdapter
 import com.pethealth.passport.ui.common.collectFlow
 import com.pethealth.passport.ui.common.container
+import com.pethealth.passport.ui.common.eventTypeLabel
 import com.pethealth.passport.ui.common.featureMessage
 import com.pethealth.passport.ui.common.meetupActivityLabel
 import com.pethealth.passport.ui.common.meetupStatusColors
@@ -44,6 +46,8 @@ class MeetupDetailFragment : Fragment() {
     }
 
     private val imagesAdapter = ImageStripAdapter()
+    private var petIds: List<Long> = emptyList()
+    private var selectedPetId: Long? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -75,6 +79,7 @@ class MeetupDetailFragment : Fragment() {
         collectFlow(viewModel.state) { state ->
             val meetup = state.meetup ?: return@collectFlow
             bindMeetup(meetup, state)
+            bindPets(state)
             bindActions(meetup, state)
         }
     }
@@ -109,12 +114,50 @@ class MeetupDetailFragment : Fragment() {
             R.string.meetup_participants_unlimited,
             state.attendingCount
         )
-        binding.txtActivity.text = getString(R.string.meetup_activity) + ": " +
-            meetupActivityLabel(context, meetup.activity)
+        val allPetNames = (state.attendingPetNames + state.legacyAttendingPetNames)
+            .filter { it.isNotBlank() }
+            .distinct()
+        binding.txtAttendingPets.text = if (allPetNames.isNotEmpty()) {
+            getString(R.string.meetup_attending_pets, allPetNames.joinToString(", "))
+        } else {
+            getString(R.string.meetup_no_attending_pets)
+        }
+        binding.txtActivity.text = listOf(
+            getString(R.string.meetup_event_type) + ": " + eventTypeLabel(context, meetup.eventType),
+            getString(R.string.meetup_activity) + ": " + meetupActivityLabel(context, meetup.activity)
+        ).joinToString(" • ")
 
         val uris = state.images.map { it.imageUri }
         binding.recyclerMeetupImages.visible(uris.isNotEmpty())
         imagesAdapter.submitList(uris)
+    }
+
+    private fun bindPets(state: MeetupDetailUiState) {
+        val closed = state.meetup?.let {
+            it.status == Meetup.STATUS_CANCELLED || it.status == Meetup.STATUS_COMPLETED
+        } ?: false
+        if (closed) {
+            binding.inputInterestPet.visible(false)
+            return
+        }
+        val ids = state.pets.map { it.id }
+        if (ids == petIds) return
+        petIds = ids
+        val labels = mutableListOf(getString(R.string.community_no_pet_attached))
+        labels.addAll(
+            state.pets.map { "${it.name} (${it.speciesLabel(requireContext())})" }
+        )
+        binding.actvInterestPet.setAdapter(
+            ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, labels)
+        )
+        if (selectedPetId == null || selectedPetId !in ids) {
+            selectedPetId = null
+            binding.actvInterestPet.setText(labels.first(), false)
+        }
+        binding.actvInterestPet.setOnItemClickListener { _, _, position, _ ->
+            selectedPetId = if (position == 0) null else petIds.getOrNull(position - 1)
+        }
+        binding.inputInterestPet.visible(true)
     }
 
     private fun bindActions(meetup: Meetup, state: MeetupDetailUiState) {
@@ -150,7 +193,7 @@ class MeetupDetailFragment : Fragment() {
 
     private fun toggleInterest(status: String) {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.toggleInterest(status)
+            viewModel.toggleInterest(status, selectedPetId)
                 .onFailure { toast(it.featureMessage(requireContext())) }
         }
     }

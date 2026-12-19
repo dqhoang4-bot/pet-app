@@ -293,9 +293,9 @@
     <string name="settings_test_notification">Send a test notification</string>
     <string name="settings_test_desc">Check notification permission on this device.</string>
     <string name="settings_reset">Reset demo data</string>
-    <string name="settings_reset_desc">Delete all pets, vaccinations, records and posts.</string>
-    <string name="settings_reset_confirm">Delete all data and recreate the demo content? This cannot be undone.</string>
-    <string name="settings_reset_done">Data has been reset</string>
+    <string name="settings_reset_desc">Delete and recreate demo content only; your pets, health data, journey and posts are kept.</string>
+    <string name="settings_reset_confirm">Delete demo profiles/posts/content (marked Demo) and recreate them? Your personal data stays untouched.</string>
+    <string name="settings_reset_done">Demo data has been reset</string>
     <string name="settings_saved">Settings saved</string>
     <string name="settings_about_text">Pet Health Passport keeps your pet profiles, vaccinations, medical records and weight history — fully usable offline. Data is stored locally with Room; community posts can sync to Firebase when google-services.json is configured.</string>
     <string name="settings_about_title">About</string>
@@ -390,15 +390,15 @@
     <string name="pet_journey">Memory journey</string>
 
     <!-- Pet Meetup -->
-    <string name="meetup_title">Pet meetups</string>
-    <string name="meetup_detail_title">Meetup details</string>
-    <string name="meetup_subtitle">Find new friends for your pet</string>
-    <string name="more_meetup_subtitle">Find new friends for your pet</string>
+    <string name="meetup_title">Events</string>
+    <string name="meetup_detail_title">Event details</string>
+    <string name="meetup_subtitle">Discover activities and meetups</string>
+    <string name="more_meetup_subtitle">Discover activities and meetups</string>
     <string name="more_adoption_subtitle">Post and apply for pet adoption</string>
     <string name="more_lost_found_subtitle">Report lost or found pets</string>
-    <string name="meetup_add">Create meetup</string>
-    <string name="meetup_create">Create meetup</string>
-    <string name="meetup_empty">No meetups yet. Create the first one!</string>
+    <string name="meetup_add">Create event</string>
+    <string name="meetup_create">Create event</string>
+    <string name="meetup_empty">No events yet. Create the first one!</string>
     <string name="meetup_pet">Host pet</string>
     <string name="meetup_join_pet_label">Pet joining</string>
     <string name="meetup_no_pets">Add a pet before creating or joining a meetup.</string>
@@ -456,7 +456,7 @@
     <string name="meetup_request_status_cancelled">Cancelled</string>
     <string name="meetup_request_message_empty">No message</string>
 
-    <string name="nav_meetups">Meetups</string>
+    <string name="nav_meetups">Events</string>
     <string name="meetup_attend">I\'ll attend</string>
     <string name="meetup_attend_cancel">Cancel attendance</string>
     <string name="meetup_interested">Interested</string>
@@ -491,4 +491,123 @@
     <string name="notifications_mark_all_read">Mark all as read</string>
     <string name="notifications_marked_all_read">All notifications marked as read</string>
     <string name="more_notifications_subtitle">Your interactions and updates</string>
+
+    <string name="event_type_meetup">Meetup</string>
+    <string name="event_type_workshop">Workshop</string>
+    <string name="event_type_competition">Competition</string>
+    <string name="event_type_gathering">Gathering</string>
+    <string name="event_type_other">Other</string>
+    <string name="meetup_event_type">Event type</string>
+    <string name="event_type_invalid">Invalid event type</string>
+    <string name="event_my_events">My events</string>
+    <string name="event_my_participation">Events I participate in</string>
+
+    <string name="community_composer_title">Create new content</string>
+    <string name="community_compose_post">General post</string>
+    <string name="community_compose_adoption">Adoption listing</string>
+    <string name="community_compose_lost">Lost report</string>
+    <string name="community_compose_found">Found report</string>
+    <string name="community_filter_lost_found">Lost &amp; Found</string>
+
+    <string name="adoption_my_listings">My adoption listings</string>
+    <string name="lost_found_my_reports">My reports</string>
+    <string name="my_posts_title">My posts</string>
+    <string name="more_section_personal">Personal</string>
+    <string name="more_my_posts_subtitle">Posts you have published</string>
+    <string name="more_my_adoption_listings_subtitle">Manage your adoption listings</string>
+    <string name="more_my_adoption_applications_subtitle">Adoption applications you sent</string>
+    <string name="more_my_lost_found_subtitle">Manage your lost/found reports</string>
+    <string name="more_my_events_subtitle">Events you organised</string>
+    <string name="more_my_event_participation_subtitle">Events you are interested in or attending</string>
+
+    <string name="feed_type_quick_status">Quick status</string>
+    <string name="community_compose_quick_status">Quick status</string>
+    <string name="community_filter_following">Following</string>
+    <string name="quick_status_title">Quick status</string>
+    <string name="quick_status_hint">Pick a status to share instantly</string>
+    <string name="quick_status_walking">Out for a walk</string>
+    <string name="quick_status_playing">Playing</string>
+    <string name="quick_status_vet">At the vet</string>
+    <string name="quick_status_looking">Looking for friends</string>
+    <string name="quick_status_bathed">Freshly bathed</string>
+    <string name="quick_status_eating">Enjoying a meal</string>
+    <string name="quick_status_sleeping">Sleeping</string>
+    <string name="quick_status_posted">Status posted</string>
+
+    <string name="story_add">Add story</string>
+    <string name="story_composer_title">New story</string>
+    <string name="story_image">Story photo</string>
+    <string name="story_pick_image">Choose photo</string>
+    <string name="story_caption_hint">Caption (optional)</string>
+    <string name="story_publish">Share story</string>
+    <string name="story_posted">Story shared</string>
+    <string name="story_image_required">Please choose a photo</string>
+    <string name="story_react_count">Like (%1$d)</string>
+
+    <string name="pet_discovery_title">Pet discovery</string>
+    <string name="pet_discovery_subtitle">Discover pets and other owners</string>
+    <string name="pet_discovery_empty">No profiles yet.</string>
+    <string name="pet_profile_title">Pet profile</string>
+    <string name="pet_profile_owner">Owner: %1$s</string>
+    <string name="follow_action">Follow</string>
+    <string name="follow_unfollow">Unfollow</string>
+    <string name="more_pet_discovery_subtitle">Browse pets and owners</string>
+
+    <string name="quick_meetup_button">Quick create</string>
+    <string name="quick_meetup_title">Quick meetup</string>
+    <string name="quick_meetup_walk">Quick 30-minute walk</string>
+    <string name="quick_meetup_park">Meet at the park</string>
+    <string name="quick_meetup_cafe">Pet café hangout</string>
+    <string name="quick_meetup_created">Quick meetup created</string>
+    <string name="quick_meetup_place">Nearby meeting point</string>
+    <string name="quick_meetup_pet">Pet joining</string>
+    <string name="quick_meetup_time">Time (quick pick)</string>
+
+    <string name="quick_status_text_hint">What are you up to?</string>
+    <string name="following_title">Following</string>
+    <string name="following_button">Following</string>
+    <string name="following_empty">You are not following anyone yet. Discover and follow some pets!</string>
+    <string name="profile_followers">Followers: %1$d</string>
+    <string name="profile_activities_title">Posts &amp; statuses</string>
+    <string name="profile_no_activity">No public posts or statuses yet.</string>
+    <string name="profile_not_found">Profile not found</string>
+    <string name="bookmarked_posts_title">Bookmarked posts</string>
+    <string name="more_bookmarked_posts_subtitle">Posts you have saved</string>
+    <string name="bookmarked_empty">No bookmarked posts yet.</string>
+    <string name="meetup_attending_pets">Participating pets: %1$s</string>
+    <string name="meetup_no_attending_pets">No participating pets yet</string>
+
+    <string name="quick_status_as_user">Posting as %1$s</string>
+    <string name="demo_badge">Demo</string>
+    <string name="pet_discovery_search_hint">Search by name, species, breed, owner</string>
+    <string name="discovery_sort_recent">Recently added</string>
+    <string name="discovery_sort_most_followed">Most followed</string>
+    <string name="following_type_pet">Pet</string>
+    <string name="following_type_owner">Owner</string>
+    <string name="followers_title">Followers</string>
+    <string name="followers_empty">No followers yet.</string>
+    <string name="owner_profile_title">Owner profile</string>
+    <string name="owner_counts">Followers: %1$d • Following: %2$d</string>
+    <string name="owner_unknown">User</string>
+    <string name="owner_pets_title">Pets</string>
+    <string name="owner_no_pets">No public pets yet.</string>
+    <string name="following_feed_empty">No content from accounts you follow yet.
+Tap to discover pets!</string>
+
+    <string name="account_title">Account</string>
+    <string name="more_account_subtitle">Sign in and multi-user sync</string>
+    <string name="account_desc">Register/sign in to link local data with your account and sync across devices (requires Firebase setup).</string>
+    <string name="account_not_configured">Firebase is not configured. Add app/google-services.json following firebase/README.md; the app still works offline locally.</string>
+    <string name="account_email">Email</string>
+    <string name="account_password">Password (min 6 characters)</string>
+    <string name="account_display_name">Display name</string>
+    <string name="account_display_name_optional">Display name (on register)</string>
+    <string name="account_login">Sign in</string>
+    <string name="account_register">Register</string>
+    <string name="account_forgot_password">Forgot password</string>
+    <string name="account_logout">Sign out</string>
+    <string name="account_linked_local">Linked UID %1$s with local data %2$s</string>
+    <string name="account_local_unlinked">Account not linked with local data %1$s</string>
+    <string name="account_sync_now">Sync now</string>
+    <string name="account_sync_done">Sync completed</string>
 </resources>

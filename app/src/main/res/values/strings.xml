@@ -292,10 +292,10 @@
     <string name="settings_owner_name_hint">Tên dùng khi đăng bài cộng đồng</string>
     <string name="settings_test_notification">Gửi thông báo thử</string>
     <string name="settings_test_desc">Kiểm tra quyền thông báo trên thiết bị.</string>
-    <string name="settings_reset">Đặt lại dữ liệu demo</string>
-    <string name="settings_reset_desc">Xóa toàn bộ thú cưng, lịch tiêm, bệnh án và bài viết.</string>
-    <string name="settings_reset_confirm">Xóa toàn bộ dữ liệu và tạo lại dữ liệu demo? Hành động không thể hoàn tác.</string>
-    <string name="settings_reset_done">Đã đặt lại dữ liệu</string>
+    <string name="settings_reset">Đặt lại dữ liệu mẫu</string>
+    <string name="settings_reset_desc">Chỉ xóa và tạo lại dữ liệu demo; giữ nguyên thú cưng, sức khỏe, hành trình và bài viết của bạn.</string>
+    <string name="settings_reset_confirm">Chỉ xóa các hồ sơ/bài viết/nội dung demo (nhãn Demo) và tạo lại? Dữ liệu cá nhân của bạn được giữ nguyên.</string>
+    <string name="settings_reset_done">Đã đặt lại dữ liệu mẫu</string>
     <string name="settings_saved">Đã lưu cài đặt</string>
     <string name="settings_about_text">Sổ khám thú cưng giúp bạn lưu hồ sơ, lịch tiêm, bệnh án và cân nặng của thú cưng — hoạt động đầy đủ khi không có mạng. Dữ liệu được lưu cục bộ bằng Room; bài viết cộng đồng có thể đồng bộ Firebase khi cấu hình google-services.json.</string>
     <string name="settings_about_title">Về ứng dụng</string>
@@ -390,15 +390,15 @@
     <string name="pet_journey">Hành trình kỷ niệm</string>
 
     <!-- Pet Meetup -->
-    <string name="meetup_title">Gặp gỡ thú cưng</string>
-    <string name="meetup_detail_title">Chi tiết meetup</string>
-    <string name="meetup_subtitle">Tìm bạn mới cho bé</string>
-    <string name="more_meetup_subtitle">Tìm bạn mới cho bé</string>
+    <string name="meetup_title">Sự kiện</string>
+    <string name="meetup_detail_title">Chi tiết sự kiện</string>
+    <string name="meetup_subtitle">Khám phá hoạt động và gặp gỡ</string>
+    <string name="more_meetup_subtitle">Khám phá hoạt động và gặp gỡ</string>
     <string name="more_adoption_subtitle">Đăng tin và gửi đơn nhận nuôi</string>
     <string name="more_lost_found_subtitle">Báo thú cưng thất lạc hoặc tìm thấy</string>
-    <string name="meetup_add">Tạo meetup</string>
-    <string name="meetup_create">Tạo buổi gặp mặt</string>
-    <string name="meetup_empty">Chưa có buổi gặp mặt nào. Hãy tạo buổi đầu tiên!</string>
+    <string name="meetup_add">Tạo sự kiện</string>
+    <string name="meetup_create">Tạo sự kiện</string>
+    <string name="meetup_empty">Chưa có sự kiện nào. Hãy tạo sự kiện đầu tiên!</string>
     <string name="meetup_pet">Thú cưng tổ chức</string>
     <string name="meetup_join_pet_label">Thú cưng tham gia</string>
     <string name="meetup_no_pets">Bạn cần thêm thú cưng trước khi tạo hoặc tham gia meetup.</string>
@@ -456,7 +456,7 @@
     <string name="meetup_request_status_cancelled">Đã hủy</string>
     <string name="meetup_request_message_empty">Không có lời nhắn</string>
 
-    <string name="nav_meetups">Meetup</string>
+    <string name="nav_meetups">Sự kiện</string>
     <string name="meetup_attend">Tôi sẽ đến</string>
     <string name="meetup_attend_cancel">Hủy tham dự</string>
     <string name="meetup_interested">Quan tâm</string>
@@ -491,4 +491,123 @@
     <string name="notifications_mark_all_read">Đánh dấu đã đọc tất cả</string>
     <string name="notifications_marked_all_read">Đã đánh dấu tất cả là đã đọc</string>
     <string name="more_notifications_subtitle">Tương tác và cập nhật của bạn</string>
+
+    <string name="event_type_meetup">Meetup</string>
+    <string name="event_type_workshop">Workshop</string>
+    <string name="event_type_competition">Cuộc thi</string>
+    <string name="event_type_gathering">Buổi tụ tập</string>
+    <string name="event_type_other">Khác</string>
+    <string name="meetup_event_type">Loại sự kiện</string>
+    <string name="event_type_invalid">Loại sự kiện không hợp lệ</string>
+    <string name="event_my_events">Sự kiện của tôi</string>
+    <string name="event_my_participation">Sự kiện tôi tham gia</string>
+
+    <string name="community_composer_title">Đăng nội dung mới</string>
+    <string name="community_compose_post">Bài viết chung</string>
+    <string name="community_compose_adoption">Tin nhận nuôi</string>
+    <string name="community_compose_lost">Tin thất lạc</string>
+    <string name="community_compose_found">Tin tìm thấy</string>
+    <string name="community_filter_lost_found">Thất lạc &amp; Tìm thấy</string>
+
+    <string name="adoption_my_listings">Tin nhận nuôi của tôi</string>
+    <string name="lost_found_my_reports">Báo tin của tôi</string>
+    <string name="my_posts_title">Bài viết của tôi</string>
+    <string name="more_section_personal">Cá nhân</string>
+    <string name="more_my_posts_subtitle">Bài viết bạn đã đăng</string>
+    <string name="more_my_adoption_listings_subtitle">Quản lý tin nhận nuôi của bạn</string>
+    <string name="more_my_adoption_applications_subtitle">Đơn nhận nuôi bạn đã gửi</string>
+    <string name="more_my_lost_found_subtitle">Quản lý tin thất lạc/tìm thấy của bạn</string>
+    <string name="more_my_events_subtitle">Sự kiện bạn đã tổ chức</string>
+    <string name="more_my_event_participation_subtitle">Sự kiện bạn quan tâm hoặc sẽ tham dự</string>
+
+    <string name="feed_type_quick_status">Trạng thái nhanh</string>
+    <string name="community_compose_quick_status">Trạng thái nhanh</string>
+    <string name="community_filter_following">Đang theo dõi</string>
+    <string name="quick_status_title">Trạng thái nhanh</string>
+    <string name="quick_status_hint">Chọn một trạng thái để chia sẻ ngay</string>
+    <string name="quick_status_walking">Đang dạo bộ</string>
+    <string name="quick_status_playing">Đang chơi đùa</string>
+    <string name="quick_status_vet">Đi khám thú y</string>
+    <string name="quick_status_looking">Đang tìm bạn</string>
+    <string name="quick_status_bathed">Vừa tắm xong</string>
+    <string name="quick_status_eating">Đang ăn ngon</string>
+    <string name="quick_status_sleeping">Đang ngủ ngon</string>
+    <string name="quick_status_posted">Đã đăng trạng thái</string>
+
+    <string name="story_add">Thêm tin</string>
+    <string name="story_composer_title">Tạo tin mới</string>
+    <string name="story_image">Ảnh tin</string>
+    <string name="story_pick_image">Chọn ảnh</string>
+    <string name="story_caption_hint">Chú thích (không bắt buộc)</string>
+    <string name="story_publish">Đăng tin</string>
+    <string name="story_posted">Đã đăng tin</string>
+    <string name="story_image_required">Vui lòng chọn ảnh</string>
+    <string name="story_react_count">Thả tim (%1$d)</string>
+
+    <string name="pet_discovery_title">Khám phá thú cưng</string>
+    <string name="pet_discovery_subtitle">Khám phá các bé và chủ nuôi khác</string>
+    <string name="pet_discovery_empty">Chưa có hồ sơ nào.</string>
+    <string name="pet_profile_title">Hồ sơ thú cưng</string>
+    <string name="pet_profile_owner">Chủ nuôi: %1$s</string>
+    <string name="follow_action">Theo dõi</string>
+    <string name="follow_unfollow">Bỏ theo dõi</string>
+    <string name="more_pet_discovery_subtitle">Xem các bé và chủ nuôi khác</string>
+
+    <string name="quick_meetup_button">Tạo nhanh</string>
+    <string name="quick_meetup_title">Tạo meetup nhanh</string>
+    <string name="quick_meetup_walk">Dạo bộ nhanh 30 phút</string>
+    <string name="quick_meetup_park">Gặp nhau ở công viên</string>
+    <string name="quick_meetup_cafe">Cà phê thú cưng</string>
+    <string name="quick_meetup_created">Đã tạo meetup nhanh</string>
+    <string name="quick_meetup_place">Điểm hẹn gần bạn</string>
+    <string name="quick_meetup_pet">Thú cưng đi cùng</string>
+    <string name="quick_meetup_time">Thời gian (chọn nhanh)</string>
+
+    <string name="quick_status_text_hint">Bạn đang làm gì?</string>
+    <string name="following_title">Đang theo dõi</string>
+    <string name="following_button">Đang theo dõi</string>
+    <string name="following_empty">Bạn chưa theo dõi ai. Hãy khám phá và theo dõi các bé nhé!</string>
+    <string name="profile_followers">Người theo dõi: %1$d</string>
+    <string name="profile_activities_title">Bài viết &amp; trạng thái</string>
+    <string name="profile_no_activity">Chưa có bài viết hoặc trạng thái công khai.</string>
+    <string name="profile_not_found">Không tìm thấy hồ sơ</string>
+    <string name="bookmarked_posts_title">Bài viết đã lưu</string>
+    <string name="more_bookmarked_posts_subtitle">Những bài viết bạn đã lưu</string>
+    <string name="bookmarked_empty">Chưa có bài viết nào được lưu.</string>
+    <string name="meetup_attending_pets">Thú cưng tham gia: %1$s</string>
+    <string name="meetup_no_attending_pets">Chưa có thú cưng tham gia</string>
+
+    <string name="quick_status_as_user">Đăng với tên %1$s</string>
+    <string name="demo_badge">Demo</string>
+    <string name="pet_discovery_search_hint">Tìm theo tên, loài, giống, chủ nuôi</string>
+    <string name="discovery_sort_recent">Mới thêm</string>
+    <string name="discovery_sort_most_followed">Nhiều người theo dõi</string>
+    <string name="following_type_pet">Thú cưng</string>
+    <string name="following_type_owner">Chủ nuôi</string>
+    <string name="followers_title">Người theo dõi</string>
+    <string name="followers_empty">Chưa có người theo dõi.</string>
+    <string name="owner_profile_title">Hồ sơ chủ nuôi</string>
+    <string name="owner_counts">Người theo dõi: %1$d • Đang theo dõi: %2$d</string>
+    <string name="owner_unknown">Người dùng</string>
+    <string name="owner_pets_title">Thú cưng</string>
+    <string name="owner_no_pets">Chưa có thú cưng công khai.</string>
+    <string name="following_feed_empty">Chưa có nội dung từ người bạn theo dõi.
+Chạm để khám phá thú cưng!</string>
+
+    <string name="account_title">Tài khoản</string>
+    <string name="more_account_subtitle">Đăng nhập, đồng bộ nhiều người dùng</string>
+    <string name="account_desc">Đăng ký/đăng nhập để liên kết dữ liệu local với tài khoản và đồng bộ nhiều thiết bị (cần cấu hình Firebase).</string>
+    <string name="account_not_configured">Firebase chưa được cấu hình. Hãy thêm app/google-services.json theo hướng dẫn firebase/README.md; app vẫn chạy offline bình thường.</string>
+    <string name="account_email">Email</string>
+    <string name="account_password">Mật khẩu (tối thiểu 6 ký tự)</string>
+    <string name="account_display_name">Tên hiển thị</string>
+    <string name="account_display_name_optional">Tên hiển thị (khi đăng ký)</string>
+    <string name="account_login">Đăng nhập</string>
+    <string name="account_register">Đăng ký</string>
+    <string name="account_forgot_password">Quên mật khẩu</string>
+    <string name="account_logout">Đăng xuất</string>
+    <string name="account_linked_local">Đã liên kết UID %1$s với dữ liệu local %2$s</string>
+    <string name="account_local_unlinked">Chưa liên kết tài khoản với dữ liệu local %1$s</string>
+    <string name="account_sync_now">Đồng bộ ngay</string>
+    <string name="account_sync_done">Đã đồng bộ xong</string>
 </resources>

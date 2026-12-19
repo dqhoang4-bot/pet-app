@@ -72,7 +72,39 @@ fun MeetupError.messageRes(): Int = when (this) {
     MeetupError.INVALID_TIME -> R.string.meetup_time_invalid
     MeetupError.INVALID_MAX_PARTICIPANTS -> R.string.meetup_max_invalid
     MeetupError.INVALID_ACTIVITY -> R.string.feature_error_generic
+    MeetupError.INVALID_EVENT_TYPE -> R.string.event_type_invalid
 }
+
+fun eventTypeLabel(context: Context, key: String): String = context.getString(
+    when (key) {
+        Meetup.EVENT_TYPE_WORKSHOP -> R.string.event_type_workshop
+        Meetup.EVENT_TYPE_COMPETITION -> R.string.event_type_competition
+        Meetup.EVENT_TYPE_GATHERING -> R.string.event_type_gathering
+        Meetup.EVENT_TYPE_OTHER -> R.string.event_type_other
+        else -> R.string.event_type_meetup
+    }
+)
+
+fun eventTypeLabels(context: Context): List<String> =
+    Meetup.EVENT_TYPES.map { eventTypeLabel(context, it) }
+
+fun quickStatusLabel(context: Context, key: String): String = context.getString(
+    when (key) {
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_WALKING ->
+            R.string.quick_status_walking
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_PLAYING ->
+            R.string.quick_status_playing
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_VET ->
+            R.string.quick_status_vet
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_LOOKING ->
+            R.string.quick_status_looking
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_BATHED ->
+            R.string.quick_status_bathed
+        com.pethealth.passport.data.local.entity.QuickStatus.KEY_EATING ->
+            R.string.quick_status_eating
+        else -> R.string.quick_status_sleeping
+    }
+)
 
 fun memoryCategoryLabel(context: Context, key: String): String = context.getString(
     when (key) {

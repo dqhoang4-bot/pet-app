@@ -27,18 +27,14 @@ class ProfileViewModel(
 ) : ViewModel() {
 
     val state: StateFlow<ProfileUiState> = combine(
-        communityRepository.posts,
+        communityRepository.myPosts,
         communityRepository.bookmarkedPostIds,
         meetupRepository.userInterests()
-    ) { posts, bookmarks, interests ->
-        val userId = settings.localUserId
-        val ownerName = settings.ownerName
+    ) { myPosts, bookmarks, interests ->
         ProfileUiState(
-            ownerName = ownerName,
-            userId = userId,
-            myPosts = posts.filter { post ->
-                post.authorUserId?.let { it == userId } ?: (post.authorName == ownerName)
-            }.sortedByDescending { it.createdAt },
+            ownerName = settings.ownerName,
+            userId = settings.localUserId,
+            myPosts = myPosts,
             bookmarkCount = bookmarks.size,
             attendingMeetups = interests.count {
                 it.status == MeetupInterest.STATUS_ATTENDING

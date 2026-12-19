@@ -76,9 +76,63 @@
     </fragment>
 
     <fragment
+        android:id="@+id/createPostFragment"
+        android:name="com.pethealth.passport.ui.community.PostComposerFragment"
+        android:label="@string/community_write_post" />
+
+    <fragment
+        android:id="@+id/myPostsFragment"
+        android:name="com.pethealth.passport.ui.profile.MyPostsFragment"
+        android:label="@string/my_posts_title" />
+
+    <fragment
         android:id="@+id/profileFragment"
         android:name="com.pethealth.passport.ui.profile.ProfileFragment"
         android:label="@string/profile_title" />
+
+    <fragment
+        android:id="@+id/bookmarkedPostsFragment"
+        android:name="com.pethealth.passport.ui.profile.BookmarkedPostsFragment"
+        android:label="@string/bookmarked_posts_title" />
+
+    <fragment
+        android:id="@+id/petDiscoveryFragment"
+        android:name="com.pethealth.passport.ui.discovery.PetDiscoveryFragment"
+        android:label="@string/pet_discovery_title" />
+
+    <fragment
+        android:id="@+id/followingFragment"
+        android:name="com.pethealth.passport.ui.discovery.FollowingFragment"
+        android:label="@string/following_title" />
+
+    <fragment
+        android:id="@+id/ownerProfileFragment"
+        android:name="com.pethealth.passport.ui.discovery.OwnerProfileFragment"
+        android:label="@string/owner_profile_title">
+        <argument android:name="ownerUserId" app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/followersFragment"
+        android:name="com.pethealth.passport.ui.discovery.FollowersFragment"
+        android:label="@string/followers_title">
+        <argument
+            android:name="ownerUserId"
+            android:defaultValue=""
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/petProfileDetailFragment"
+        android:name="com.pethealth.passport.ui.discovery.PetProfileDetailFragment"
+        android:label="@string/pet_profile_title">
+        <argument android:name="profileId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/accountFragment"
+        android:name="com.pethealth.passport.ui.account.AccountFragment"
+        android:label="@string/account_title" />
 
     <fragment
         android:id="@+id/notificationFragment"
@@ -110,7 +164,32 @@
     <fragment
         android:id="@+id/meetupListFragment"
         android:name="com.pethealth.passport.ui.meetup.MeetupListFragment"
-        android:label="@string/meetup_title" />
+        android:label="@string/meetup_title">
+        <argument
+            android:name="eventMode"
+            android:defaultValue="discovery"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/meetupMyEventsFragment"
+        android:name="com.pethealth.passport.ui.meetup.MeetupListFragment"
+        android:label="@string/event_my_events">
+        <argument
+            android:name="eventMode"
+            android:defaultValue="my_events"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/meetupMyParticipationFragment"
+        android:name="com.pethealth.passport.ui.meetup.MeetupListFragment"
+        android:label="@string/event_my_participation">
+        <argument
+            android:name="eventMode"
+            android:defaultValue="my_participation"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/meetupCreateFragment"
@@ -132,6 +211,24 @@
             android:name="showMyApplications"
             android:defaultValue="false"
             app:argType="boolean" />
+        <argument
+            android:name="myListings"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adoptionMyListingsFragment"
+        android:name="com.pethealth.passport.ui.adoption.AdoptionListFragment"
+        android:label="@string/adoption_my_listings">
+        <argument
+            android:name="showMyApplications"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="myListings"
+            android:defaultValue="true"
+            app:argType="boolean" />
     </fragment>
 
     <fragment
@@ -141,6 +238,10 @@
         <argument
             android:name="showMyApplications"
             android:defaultValue="true"
+            app:argType="boolean" />
+        <argument
+            android:name="myListings"
+            android:defaultValue="false"
             app:argType="boolean" />
     </fragment>
 
@@ -161,7 +262,22 @@
     <fragment
         android:id="@+id/lostFoundListFragment"
         android:name="com.pethealth.passport.ui.lostfound.LostFoundListFragment"
-        android:label="@string/lost_found_title" />
+        android:label="@string/lost_found_title">
+        <argument
+            android:name="myReports"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/lostFoundMyReportsFragment"
+        android:name="com.pethealth.passport.ui.lostfound.LostFoundListFragment"
+        android:label="@string/lost_found_my_reports">
+        <argument
+            android:name="myReports"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
 
     <fragment
         android:id="@+id/lostFoundDetailFragment"

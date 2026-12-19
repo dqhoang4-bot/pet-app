@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PetDao {
-    @Query("SELECT * FROM pets ORDER BY createdAt ASC")
+    @Query("SELECT * FROM pets WHERE isRemotePlaceholder = 0 ORDER BY createdAt ASC")
     fun observeAll(): Flow<List<Pet>>
 
     @Query("SELECT * FROM pets ORDER BY createdAt ASC")
@@ -22,7 +22,7 @@ interface PetDao {
     @Query("SELECT * FROM pets WHERE id = :id")
     suspend fun getById(id: Long): Pet?
 
-    @Query("SELECT COUNT(*) FROM pets")
+    @Query("SELECT COUNT(*) FROM pets WHERE isRemotePlaceholder = 0")
     suspend fun count(): Int
 
     @Insert

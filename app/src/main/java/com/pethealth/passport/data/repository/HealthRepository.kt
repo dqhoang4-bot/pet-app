@@ -8,28 +8,34 @@ import com.pethealth.passport.data.local.entity.WeightEntry
 import com.pethealth.passport.data.local.model.UpcomingVaccination
 import com.pethealth.passport.util.Dates
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class HealthRepository(
     private val healthDao: HealthDao,
-    private val petDao: PetDao
+    private val petDao: PetDao,
+    private val showLocalPersonalData: () -> Boolean = { true }
 ) {
     fun vaccinations(petId: Long): Flow<List<Vaccination>> =
-        healthDao.observeVaccinations(petId)
+        healthDao.observeVaccinations(petId).map { if (showLocalPersonalData()) it else emptyList() }
 
     fun upcoming(days: Int = 30): Flow<List<UpcomingVaccination>> =
         healthDao.observeUpcoming(Dates.addDays(System.currentTimeMillis(), days))
+            .map { if (showLocalPersonalData()) it else emptyList() }
 
     fun medicalRecords(petId: Long): Flow<List<MedicalRecord>> =
-        healthDao.observeMedicalRecords(petId)
+        healthDao.observeMedicalRecords(petId).map { if (showLocalPersonalData()) it else emptyList() }
 
     fun weights(petId: Long): Flow<List<WeightEntry>> =
-        healthDao.observeWeights(petId)
+        healthDao.observeWeights(petId).map { if (showLocalPersonalData()) it else emptyList() }
 
-    suspend fun getVaccination(id: Long): Vaccination? = healthDao.getVaccination(id)
+    suspend fun getVaccination(id: Long): Vaccination? =
+        if (showLocalPersonalData()) healthDao.getVaccination(id) else null
 
-    suspend fun getMedicalRecord(id: Long): MedicalRecord? = healthDao.getMedicalRecord(id)
+    suspend fun getMedicalRecord(id: Long): MedicalRecord? =
+        if (showLocalPersonalData()) healthDao.getMedicalRecord(id) else null
 
-    suspend fun getWeight(id: Long): WeightEntry? = healthDao.getWeight(id)
+    suspend fun getWeight(id: Long): WeightEntry? =
+        if (showLocalPersonalData()) healthDao.getWeight(id) else null
 
     suspend fun saveVaccination(vaccination: Vaccination): Long {
         val withDue = if (vaccination.nextDueDate == null && vaccination.reminderEnabled) {

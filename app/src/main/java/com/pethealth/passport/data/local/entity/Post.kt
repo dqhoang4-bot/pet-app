@@ -21,11 +21,20 @@ data class Post(
     val petId: Long? = null,
     @ColumnInfo(defaultValue = "'public'")
     val visibility: String = VISIBILITY_PUBLIC,
-    val authorUserId: String? = null
+    val authorUserId: String? = null,
+    @ColumnInfo(defaultValue = "'post'")
+    val contentType: String = CONTENT_TYPE_POST,
+    val statusKey: String? = null,
+    val legacyStatusId: Long? = null
 ) {
+    val isQuickStatus: Boolean get() = contentType == CONTENT_TYPE_QUICK_STATUS
+
     companion object {
         const val VISIBILITY_PUBLIC = "public"
         const val VISIBILITY_PRIVATE = "private"
         val VISIBILITIES = listOf(VISIBILITY_PUBLIC, VISIBILITY_PRIVATE)
+
+        const val CONTENT_TYPE_POST = "post"
+        const val CONTENT_TYPE_QUICK_STATUS = "quick_status"
     }
 }

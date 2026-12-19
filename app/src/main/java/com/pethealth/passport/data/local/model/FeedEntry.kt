@@ -17,4 +17,9 @@ data class FeedEntry(
     val lostFound: LostFoundReport? = null
 ) {
     val key: String get() = "$type:$sourceId"
+
+    val authorId: String?
+        get() = post?.authorUserId
+            ?: adoption?.creatorUserId
+            ?: lostFound?.creatorUserId
 }

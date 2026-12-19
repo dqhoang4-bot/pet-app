@@ -48,10 +48,50 @@ SQLite pet_health_passport.db (version 9) + filesDir/images
   bởi bất kỳ bảng nào (Pet, MedicalRecord, Post, PostImage, MeetupImage, MemoryImage,
   AdoptionListing, LostFoundReport, LostFoundSighting) trước khi xóa file ảnh; việc xóa
   là best-effort và chạy sau khi thao tác DB hoàn tất.
-- **Feed xã hội (version 9)**: `FeedItem` là chỉ mục thống nhất (type, sourceId) trỏ tới
-  `Post`/`Meetup`/`AdoptionListing`/`LostFoundReport` (không lưu nội dung, không FK đa hình);
-  `FeedRepository` ghép dữ liệu từ các domain repository và sắp xếp mới nhất trước.
-  Ghi/xóa FeedItem nằm trong cùng transaction với domain item (Adoption/LostFound/Meetup/Post).
+- **Feed xã hội (version 9, điều chỉnh ở Phase 1)**: `FeedItem` là chỉ mục thống nhất
+  (type, sourceId) trỏ tới `Post`/`Meetup`/`AdoptionListing`/`LostFoundReport` (không lưu
+  nội dung, không FK đa hình); `FeedRepository` ghép dữ liệu từ các domain repository và
+  sắp xếp mới nhất trước. Community chỉ hiển thị `COMMUNITY_TYPES` = POST/ADOPTION/LOST/FOUND
+  (Event có tab riêng, không trộn vào feed Community; dữ liệu `feed_items` TYPE_MEETUP cũ giữ nguyên).
+- **Community UI**: FAB góc dưới-phải mở `BottomSheetDialogFragment` (Bài viết chung / Tin nhận nuôi /
+  Tin thất lạc / Tin tìm thấy); mỗi lựa chọn mở composer/form tương ứng rồi quay lại feed, giữ filter.
+  Filter chip: Tất cả / Bài viết chung / Nhận nuôi / Thất lạc & Tìm thấy.
+- **Event UI**: tab Event (đổi nhãn từ Meetup), filter theo `eventType`, tạo sự kiện từ tab Event
+  (form có Title, Description, Loại sự kiện, Hoạt động, Địa điểm, thời gian, ảnh). Giữ nguyên class/DAO
+  internal `Meetup*` để giảm rủi ro; `MeetupRequest` legacy và `MeetupInterest` vẫn hoạt động.
+- **More**: thêm nhóm "Cá nhân": Bài viết của tôi, Tin nhận nuôi của tôi, Đơn nhận nuôi của tôi,
+  Báo tin của tôi, Sự kiện của tôi, Sự kiện tôi tham gia (reuse các màn list hiện có với arg lọc),
+  giữ nguyên Profile/Notifications/Settings và các mục nội dung/công cụ cũ. Card Khám phá thú cưng
+  nằm trong mục Công cụ.
+- **Roadmap local-first (v11)**: Quick Status (preset 1 chạm, card trong feed, filter Bài viết chung
+  gồm POST + QUICK_STATUS); Pet Discovery (hồ sơ thú cưng seed + màn chi tiết + Follow/Unfollow,
+  unique follower+followee); Following feed (chip "Đang theo dõi" lọc theo authorId đã follow);
+  Pet Moments/Stories (thanh story ở đầu Cộng đồng, tạo story ảnh + caption, hết hạn 24h, thả tim
+  dùng bảng `reactions` targetType STORY); Quick Meetup (nút "Tạo nhanh" trong tab Sự kiện, tạo
+  Meetup trong 1 chạm qua cùng EventRepository, không thêm module mới).
+- Không làm backend đa người dùng/Firebase Auth vì chưa có `app/google-services.json`; dữ liệu
+  social vẫn local-first (profile/story/follow/status minh họa bằng seed).
+- **Phase 2 nâng cấp social**: Quick Status thêm text tự do + ảnh tuỳ chọn + reaction
+  (`Reaction` targetType `QUICK_STATUS`) + mở pet/author profile; Pet Discovery thêm filter
+  species/breed, ảnh profile; Pet Profile hiển thị follower count + posts/statuses công khai;
+  Following list riêng; màn "Bài viết đã lưu" trong More → Cá nhân; click author mở profile;
+  Quick Meetup chọn title/place/activity, `MeetupInterest.petId` để hiển thị thú cưng tham gia.
+  Seed thêm PetProfile cho pet của local user để link Quick Status → pet profile hoạt động.
+  Giới hạn domain: comment/bookmark vẫn gắn FK `postId` nên không áp dụng cho Quick Status/Adoption/LostFound.
+- **Phase 2 (social experience, v13)**: Quick Status thống nhất vào `posts` (`contentType=quick_status`,
+  `statusKey`) → reply/comment/bookmark/reaction/PostDetail dùng chung; QuickStatusRepository riêng
+  đã bỏ, bảng `quick_statuses` cũ chỉ còn legacy. Follow hỗ trợ target `OWNER` và `PET` (follower
+  counts thật, Following list target-aware, Following feed lọc owner hoặc pet-name đã follow).
+  Thêm `OwnerProfileFragment` (public owner profile: pets, posts/statuses, follower/following
+  counts, follow owner) + `FollowersFragment`; PetProfile owner clickable → OwnerProfile;
+  feed/PostDetail/comment author → OwnerProfile (của mình → ProfileFragment). Pet Discovery thêm
+  search (tên/owner/loài/giống), sort Mới thêm / Nhiều người theo dõi (từ follow thật), badge
+  "Demo" cho seed `seed-`, entry point ở tab Thú cưng + More. Comment có nút reaction UI (dùng
+  Reaction target COMMENT). Bookmarked posts lọc nội dung đã xoá an toàn. Quick Meetup: chọn
+  host pet, time preset, activity, place; hiển thị legacy accepted requests read-only; giữ nguyên
+  `MeetupRequest`/capacity. Demo reset an toàn (`DatabaseSeeder.resetDemoData()`): chỉ xoá dữ liệu
+  tiền tố `seed-` rồi seed lại demo, giữ nguyên pet/health/journey/bài viết và `localUserId` của
+  người dùng; Settings nút "Đặt lại dữ liệu mẫu" gọi reset demo này.
 - **Social**: `PostImage` (tối đa 10 ảnh/bài, unique postId+position), `Reaction`
   (unique targetType+targetId+userId), `Bookmark` (unique postId+userId), reply 1 cấp
   (`comments.parentId` + `authorUserId`), `Notification` (local-only), `MeetupInterest`
@@ -98,7 +138,18 @@ SQLite pet_health_passport.db (version 9) + filesDir/images
 - `MIGRATION_6_7`: tạo `reactions`, `bookmarks`; thêm `comments.authorUserId`.
 - `MIGRATION_7_8`: tạo `meetup_interests`, `meetup_images`; giữ nguyên `meetup_requests`.
 - `MIGRATION_8_9`: tạo `notifications`.
-- Schema export tại `app/schemas/com.pethealth.passport.data.local.AppDatabase/9.json`.
+- `MIGRATION_9_10`: thêm cột `meetups.eventType` (default `meetup`) để phân loại Event
+  (Meetup/Workshop/Competition/Gathering/Other); dữ liệu meetup cũ giữ nguyên và mặc định là `meetup`.
+- `MIGRATION_10_11`: tạo `quick_statuses`, `pet_profiles`, `follows` (unique follower+followee),
+  `pet_stories` (có `expiresAt`, 24h) cho Quick Status, Pet Discovery, Follow, Pet Moments/Stories.
+- `MIGRATION_11_12`: thêm cột nullable `quick_statuses.imageUri`, `pet_profiles.imageUri`,
+  `meetup_interests.petId` (Phase 2: ảnh Quick Status/Pet Profile, pet tham gia event).
+- `MIGRATION_12_13`: thêm `posts.contentType/statusKey/legacyStatusId`; copy toàn bộ
+  `quick_statuses` sang `posts` (contentType='quick_status'), remap `feed_items` & `reactions`
+  sang POST; rebuild `follows` thành target `OWNER`/`PET` (targetId string, ownerUserId
+  denormalized, unique follower+targetType+targetId; dữ liệu cũ thành OWNER); giữ nguyên bảng
+  `quick_statuses` cũ để bảo toàn dữ liệu.
+- Schema export tại `app/schemas/com.pethealth.passport.data.local.AppDatabase/13.json`.
 - Không dùng `fallbackToDestructiveMigration()`; dữ liệu cũ được giữ khi nâng cấp.
 - `FeedDao.cleanupOrphans()` chạy lúc khởi động để dọn feed index mồ côi (cascade xóa pet).
 
@@ -190,18 +241,33 @@ Unit test JVM (`app/src/test/.../data/repository/`):
   xóa card, bỏ orphan/private của người khác).
 - `MeetupInterestTest`: 4 test (toggle/switch interest unique, không giới hạn sức chứa,
   ảnh + feed index, chặn meetup đã hủy).
-- Tổng: **47 unit test**, dùng fake DAO/ImageStorage/ImageReferenceChecker (không dùng
+- `RoadmapFeaturesTest`: 6 test (Quick Status tạo/index/xoá owner + ảnh/reaction/rollback,
+  Follow toggle unique + follower count, Stories tạo/hết hạn/reaction/xoá ảnh, PetProfile lookup).
+- Tổng: **55 unit test**, dùng fake DAO/ImageStorage/ImageReferenceChecker (không dùng
   `sun.misc.Unsafe`). MVP local-first, không có đồng bộ mạng xã hội đa thiết bị.
+- Phase 2 cập nhật test: Quick Status là Post support reply/bookmark/reaction/delete cleanup,
+  Follow target OWNER+PET (duplicate/self/counts/followed names), PetProfile lookup, Stories;
+  migration tests thêm 12→13 (unify quick status + remap feed/reactions + rebuild follows).
+- Bổ sung test: `createMeetup_defaultsToMeetupTypeAndValidatesEventType`,
+  `communityTypes_excludeMeetupCards`, `myPosts_returnsOnlyPostsOwnedByCurrentUser`,
+  `RoadmapFeaturesTest` (6 test: Quick Status ảnh/reaction/rollback, Follow + follower count,
+  Stories, PetProfile lookup), bookmark list + MeetupInterest petId.
 
 Instrumentation test (`app/src/androidTest/.../data/local/AppDatabaseMigrationTest.kt`):
 - `migrate1To4_preservesExistingDataAndValidatesSchema`: tạo DB v1 thô, nâng cấp
   `1→2→3→4` bằng `MigrationTestHelper`, kiểm tra bảo toàn dữ liệu, schema, index, FK.
 - `migrate3To4_deduplicatesApplicationsAndAddsUniqueConstraint`: tạo DB v3 có dữ liệu
   trùng application, nâng cấp lên v4, kiểm tra dedup, unique index và lỗi khi chèn trùng.
-- `migrate4To9_preservesDataAndBackfillsFeedAndImages`: tạo DB v4 có dữ liệu các bảng
-  cũ, nâng cấp 4→9, kiểm tra bảo toàn bản ghi, backfill feed/post_images, cột mới,
-  unique index và lỗi khi chèn trùng.
-- `migrate1To9_preservesBaseDataAndValidatesLatestSchema`: nâng cấp thẳng 1→9.
+- `migrate4To10_preservesDataAndBackfillsFeedAndImages`: tạo DB v4 có dữ liệu các bảng
+  cũ, nâng cấp 4→10, kiểm tra bảo toàn bản ghi, backfill feed/post_images, cột mới
+  (kể cả `meetups.eventType`), unique index và lỗi khi chèn trùng.
+- `migrate1To12_preservesBaseDataAndValidatesLatestSchema`: nâng cấp thẳng 1→12.
+- `migrate9To10_defaultsExistingMeetupsToMeetupType`: nâng cấp 9→10, kiểm tra meetup cũ nhận
+  `eventType='meetup'`, `meetup_requests` còn nguyên và lưu được event type mới.
+- `migrate10To11_createsRoadmapTablesAndPreservesExistingData`: nâng cấp 10→11, kiểm tra 4 bảng
+  mới + index unique/expiry, dữ liệu pets/posts/meetups giữ nguyên.
+- `migrate11To12_addsOptionalImageAndPetColumnsPreservingData`: nâng cấp 11→12, kiểm tra 3 cột
+  nullable mới, dữ liệu cũ giữ nguyên và ghi được ảnh/petId sau nâng cấp.
 - Yêu cầu chạy trên emulator/thiết bị với `room-testing:2.6.1`.
 
 Lệnh kiểm tra:

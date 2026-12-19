@@ -20,14 +20,15 @@ data class AdoptionListUiState(
 )
 
 class AdoptionListViewModel(
-    adoptionRepository: AdoptionRepository
+    adoptionRepository: AdoptionRepository,
+    myListings: Boolean = false
 ) : ViewModel() {
     private val statusFilter = MutableStateFlow<String?>(null)
     private val speciesFilter = MutableStateFlow<String?>(null)
     private val showingMyApplications = MutableStateFlow(false)
 
     val state: StateFlow<AdoptionListUiState> = combine(
-        adoptionRepository.listings,
+        if (myListings) adoptionRepository.myListings else adoptionRepository.listings,
         adoptionRepository.observeMyApplications(),
         statusFilter,
         speciesFilter,

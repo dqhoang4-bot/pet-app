@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -37,7 +38,8 @@ class CommunityRepository(
     private val notificationDao: NotificationDao,
     private val transactions: TransactionRunner,
     private val feedIndex: FeedIndexWriter,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val remoteSync: (suspend () -> Boolean)? = null
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _cloudEnabled = MutableStateFlow(false)
@@ -46,12 +48,53 @@ class CommunityRepository(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 
-    val posts: Flow<List<Post>> = dao.observePosts()
+    val posts: Flow<List<Post>> = dao.observePosts().map { items ->
+        val userId = localUserIdProvider()
+        items.filter { post ->
+            post.visibility == Post.VISIBILITY_PUBLIC || post.authorUserId == userId
+        }
+    }
+
+    val myPosts: Flow<List<Post>> = posts.map { items ->
+        val userId = localUserIdProvider()
+        val ownerName = ownerNameProvider()
+        items.filter { post ->
+            post.authorUserId?.let { it == userId } ?: (post.authorName == ownerName)
+        }.sortedByDescending { it.createdAt }
+    }
 
     val bookmarkedPostIds: Flow<Set<Long>> =
         bookmarkDao.observeBookmarkedPostIds(localUserIdProvider()).map { it.toSet() }
 
-    fun post(id: Long): Flow<Post?> = dao.observePost(id)
+    val bookmarkedPosts: Flow<List<Post>> = combine(
+        dao.observePosts(),
+        bookmarkedPostIds
+    ) { posts, ids ->
+        posts.filter { it.id in ids }.sortedByDescending { it.createdAt }
+    }
+
+    val commentReactionSummary: Flow<com.pethealth.passport.data.local.model.ReactionSummary> =
+        reactionDao.observeByTargetType(Reaction.TARGET_COMMENT).map { reactions ->
+            val actorId = localUserIdProvider()
+            com.pethealth.passport.data.local.model.ReactionSummary(
+                counts = reactions.groupingBy { it.targetId }.eachCount(),
+                reactedIds = reactions.filter { it.userId == actorId }
+                    .map { it.targetId }
+                    .toSet()
+            )
+        }
+
+    suspend fun toggleCommentReaction(commentId: Long): Boolean =
+        toggleReaction(Reaction.TARGET_COMMENT, commentId)
+
+    fun post(id: Long): Flow<Post?> = dao.observePost(id).map { post ->
+        val userId = localUserIdProvider()
+        post?.takeIf {
+            it.visibility == Post.VISIBILITY_PUBLIC ||
+                it.authorUserId == userId ||
+                (it.authorUserId == null && it.authorName == ownerNameProvider())
+        }
+    }
 
     fun comments(postId: Long): Flow<List<Comment>> = dao.observeComments(postId)
 
@@ -79,11 +122,16 @@ class CommunityRepository(
         petName: String,
         imageUris: List<String>,
         petId: Long? = null,
-        visibility: String = Post.VISIBILITY_PUBLIC
+        visibility: String = Post.VISIBILITY_PUBLIC,
+        contentType: String = Post.CONTENT_TYPE_POST,
+        statusKey: String? = null
     ): Long {
         val cleanContent = content.trim()
         require(cleanContent.isNotEmpty()) { "Post content is required" }
         require(visibility in Post.VISIBILITIES) { "Unsupported post visibility $visibility" }
+        require(contentType == Post.CONTENT_TYPE_POST || contentType == Post.CONTENT_TYPE_QUICK_STATUS) {
+            "Unsupported post content type $contentType"
+        }
         val cleanUris = imageUris.filter { it.isNotBlank() }
         require(cleanUris.size <= MAX_IMAGES) { "A post can have at most $MAX_IMAGES images" }
         val storedImages = copyImages(cleanUris)
@@ -101,7 +149,9 @@ class CommunityRepository(
                         createdAt = now,
                         petId = petId,
                         visibility = visibility,
-                        authorUserId = actorId
+                        authorUserId = actorId,
+                        contentType = contentType,
+                        statusKey = statusKey
                     )
                 )
                 if (storedImages.isNotEmpty()) {
@@ -250,10 +300,36 @@ class CommunityRepository(
     }
 
     fun refresh() {
-        scope.launch { refreshRemote() }
+        scope.launch {
+            _refreshing.value = true
+            try {
+                refreshRemote()
+            } finally {
+                _refreshing.value = false
+            }
+        }
     }
 
     suspend fun refreshRemote() {
+        val sync = remoteSync
+        if (sync != null) {
+            if (!firebaseReady()) {
+                _cloudEnabled.value = false
+                return
+            }
+            _cloudEnabled.value = true
+            _refreshing.value = true
+            try {
+                runCatching { sync() }.onSuccess {
+                    _cloudEnabled.value = it
+                }.onFailure {
+                    _cloudEnabled.value = false
+                }
+            } finally {
+                _refreshing.value = false
+            }
+            return
+        }
         if (!firebaseReady()) {
             _cloudEnabled.value = false
             return

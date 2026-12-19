@@ -15,7 +15,8 @@ enum class MeetupError {
     PLACE_REQUIRED,
     INVALID_TIME,
     INVALID_MAX_PARTICIPANTS,
-    INVALID_ACTIVITY
+    INVALID_ACTIVITY,
+    INVALID_EVENT_TYPE
 }
 
 class MeetupException(val error: MeetupError) : Exception(error.name)

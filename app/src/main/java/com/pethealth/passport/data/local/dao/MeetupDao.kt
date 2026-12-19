@@ -8,6 +8,7 @@ import com.pethealth.passport.data.local.entity.Meetup
 import com.pethealth.passport.data.local.entity.MeetupImage
 import com.pethealth.passport.data.local.entity.MeetupInterest
 import com.pethealth.passport.data.local.entity.MeetupRequest
+import com.pethealth.passport.data.local.model.MeetupInterestWithPet
 import com.pethealth.passport.data.local.model.MeetupRequestWithPet
 import com.pethealth.passport.data.local.model.MeetupSummary
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +36,15 @@ interface MeetupDao {
 
     @Query("SELECT * FROM meetups WHERE id = :id")
     suspend fun getMeetup(id: Long): Meetup?
+
+    @Query("SELECT * FROM meetups ORDER BY id ASC")
+    suspend fun getAllMeetups(): List<Meetup>
+
+    @Query("SELECT * FROM meetup_interests ORDER BY id ASC")
+    suspend fun getAllInterests(): List<MeetupInterest>
+
+    @Query("SELECT * FROM meetup_requests ORDER BY id ASC")
+    suspend fun getAllRequests(): List<MeetupRequest>
 
     @Insert
     suspend fun insertMeetup(meetup: Meetup): Long
@@ -73,6 +83,9 @@ interface MeetupDao {
     @Insert
     suspend fun insertRequest(request: MeetupRequest): Long
 
+    @Update
+    suspend fun updateRequest(request: MeetupRequest)
+
     @Query("UPDATE meetup_requests SET status = :status, respondedAt = :respondedAt WHERE id = :id")
     suspend fun updateRequestStatus(id: Long, status: String, respondedAt: Long?)
 
@@ -86,10 +99,24 @@ interface MeetupDao {
     fun observeInterests(meetupId: Long): Flow<List<MeetupInterest>>
 
     @Query(
+        "SELECT i.*, p.name AS petName, p.species AS petSpecies FROM meetup_interests i " +
+            "LEFT JOIN pets p ON p.id = i.petId " +
+            "WHERE i.meetupId = :meetupId ORDER BY i.createdAt ASC"
+    )
+    fun observeInterestDetails(meetupId: Long): Flow<List<MeetupInterestWithPet>>
+
+    @Query(
         "SELECT * FROM meetup_interests WHERE userId = :userId " +
             "ORDER BY createdAt DESC"
     )
     fun observeInterestsForUser(userId: String): Flow<List<MeetupInterest>>
+
+    @Query(
+        "SELECT i.*, p.name AS petName, p.species AS petSpecies FROM meetup_interests i " +
+            "LEFT JOIN pets p ON p.id = i.petId " +
+            "WHERE i.userId = :userId ORDER BY i.createdAt DESC"
+    )
+    fun observeInterestDetailsForUser(userId: String): Flow<List<MeetupInterestWithPet>>
 
     @Query(
         "SELECT * FROM meetup_interests WHERE meetupId = :meetupId AND userId = :userId LIMIT 1"
@@ -125,6 +152,9 @@ interface MeetupDao {
 
     @Query("DELETE FROM meetup_images")
     suspend fun deleteAllMeetupImages()
+
+    @Query("DELETE FROM meetups WHERE ownerId LIKE 'seed-%'")
+    suspend fun deleteDemoMeetups()
 
     @Query("DELETE FROM meetup_requests")
     suspend fun deleteAllRequests()

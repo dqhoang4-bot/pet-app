@@ -75,6 +75,8 @@ class FakeCommunityDao : CommunityDao {
     override suspend fun getPostByRemoteId(remoteId: String): Post? =
         posts.value.firstOrNull { it.remoteId == remoteId }
 
+    override suspend fun getAllPosts(): List<Post> = posts.value
+
     override suspend fun insertPost(post: Post): Long {
         val id = if (post.id != 0L) post.id else nextPostId++
         posts.value = posts.value + post.copy(id = id)
@@ -119,6 +121,8 @@ class FakeCommunityDao : CommunityDao {
     override suspend fun getComments(postId: Long): List<Comment> =
         comments.value.filter { it.postId == postId }.sortedBy { it.createdAt }
 
+    override suspend fun getAllComments(): List<Comment> = comments.value
+
     override suspend fun getComment(id: Long): Comment? = comments.value.firstOrNull { it.id == id }
 
     override suspend fun getReplies(parentId: Long): List<Comment> =
@@ -128,6 +132,10 @@ class FakeCommunityDao : CommunityDao {
         val id = if (comment.id != 0L) comment.id else nextCommentId++
         comments.value = comments.value + comment.copy(id = id)
         return id
+    }
+
+    override suspend fun updateComment(comment: Comment) {
+        comments.value = comments.value.map { if (it.id == comment.id) comment else it }
     }
 
     override suspend fun deleteComment(comment: Comment) {
@@ -151,6 +159,13 @@ class FakeCommunityDao : CommunityDao {
 
     override suspend fun deleteImages(postId: Long) {
         images.value = images.value.filterNot { it.postId == postId }
+    }
+
+    override suspend fun deleteDemoPosts() {
+        val demoIds = posts.value.filter { it.authorUserId?.startsWith("seed-") == true }.map { it.id }.toSet()
+        posts.value = posts.value.filterNot { it.id in demoIds }
+        comments.value = comments.value.filterNot { it.postId in demoIds }
+        images.value = images.value.filterNot { it.postId in demoIds }
     }
 
     override suspend fun deleteAllPosts() {
@@ -181,6 +196,13 @@ class FakeReactionDao : ReactionDao {
 
     override fun observeReactionCount(targetType: String, targetId: Long): Flow<Int> =
         reactions.map { list -> list.count { it.targetType == targetType && it.targetId == targetId } }
+
+    override fun observeByTargetType(targetType: String): Flow<List<Reaction>> =
+        reactions.map { list ->
+            list.filter { it.targetType == targetType }.sortedBy { it.createdAt }
+        }
+
+    override suspend fun getAllReactions(): List<Reaction> = reactions.value
 
     override suspend fun getReaction(
         targetType: String,
@@ -214,6 +236,10 @@ class FakeReactionDao : ReactionDao {
         reactions.value = reactions.value.filterNot { it.targetType == Reaction.TARGET_COMMENT }
     }
 
+    override suspend fun deleteDemoAndOrphanReactions() {
+        reactions.value = reactions.value.filterNot { it.userId.startsWith("seed-") }
+    }
+
     override suspend fun deleteAllReactions() {
         reactions.value = emptyList()
     }
@@ -231,6 +257,8 @@ class FakeBookmarkDao : BookmarkDao {
 
     override suspend fun getBookmark(postId: Long, userId: String): Bookmark? =
         bookmarks.value.firstOrNull { it.postId == postId && it.userId == userId }
+
+    override suspend fun getAllBookmarks(): List<Bookmark> = bookmarks.value
 
     override suspend fun insertBookmark(bookmark: Bookmark): Long {
         if (getBookmark(bookmark.postId, bookmark.userId) != null) {
@@ -268,6 +296,8 @@ class FakeNotificationDao : NotificationDao {
         notifications.map { list -> list.count { it.recipientUserId == userId && !it.read } }
 
     override suspend fun get(id: Long): Notification? = notifications.value.firstOrNull { it.id == id }
+
+    override suspend fun getAllNotifications(): List<Notification> = notifications.value
 
     override suspend fun insert(notification: Notification): Long {
         val id = nextId++

@@ -112,9 +112,11 @@ dependencies {
     // Images
     implementation("io.coil-kt:coil:2.7.0")
 
-    // Optional cloud sync for the community feed
+    // Phase 3 remote backend (Firebase); google-services.json optional for offline-only builds.
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-storage-ktx")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
     testImplementation("junit:junit:4.13.2")

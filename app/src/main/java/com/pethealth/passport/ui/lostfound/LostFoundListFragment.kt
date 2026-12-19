@@ -21,8 +21,12 @@ class LostFoundListFragment : Fragment() {
     private var _binding: FragmentLostFoundListBinding? = null
     private val binding get() = _binding!!
 
+    private val showingMyReports by lazy {
+        arguments?.getBoolean(ARG_MY_REPORTS) == true
+    }
+
     private val viewModel: LostFoundListViewModel by viewModels {
-        viewModelFactory { LostFoundViewModels.list(container) }
+        viewModelFactory { LostFoundViewModels.list(container, showingMyReports) }
     }
 
     private val adapter = LostFoundReportAdapter { report ->
@@ -55,6 +59,7 @@ class LostFoundListFragment : Fragment() {
             adapter.submitList(state.reports)
             binding.txtEmpty.visible(state.reports.isEmpty())
             binding.recyclerReports.visible(state.reports.isNotEmpty())
+            binding.fabCreate.visible(!showingMyReports)
         }
     }
 
@@ -142,6 +147,7 @@ class LostFoundListFragment : Fragment() {
     companion object {
         const val ARG_REPORT_ID = "reportId"
         const val ARG_INITIAL_KIND = "initialKind"
+        const val ARG_MY_REPORTS = "myReports"
         const val DESTINATION_LIST = "lostFoundListFragment"
         const val DESTINATION_DETAIL = "lostFoundDetailFragment"
         const val DESTINATION_EDIT = "lostFoundEditFragment"

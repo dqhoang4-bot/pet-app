@@ -134,6 +134,13 @@ class CommunityRepositoryTest {
         assertTrue(fixture.bookmarkDao.getBookmark(postId, "user-1") != null)
         assertFalse(fixture.repository.toggleBookmark(postId))
         assertTrue(fixture.bookmarkDao.getBookmark(postId, "user-1") == null)
+
+        assertTrue(fixture.repository.toggleBookmark(postId))
+        val bookmarked = fixture.repository.bookmarkedPosts.first()
+        assertEquals(1, bookmarked.size)
+        assertEquals(postId, bookmarked.first().id)
+        assertFalse(fixture.repository.toggleBookmark(postId))
+        assertTrue(fixture.repository.bookmarkedPosts.first().isEmpty())
     }
 
     @Test
@@ -206,6 +213,42 @@ class CommunityRepositoryTest {
         assertEquals(1, created.size)
         assertEquals("author-1", created.first().recipientUserId)
         assertEquals(commentId, created.first().targetId)
+    }
+
+    @Test
+    fun myPosts_returnsOnlyPostsOwnedByCurrentUser() = runBlocking {
+        val dao = FakeCommunityDao()
+        val ownerRepo = CommunityRepository(
+            dao = dao,
+            context = null,
+            ownerNameProvider = { "Owner" },
+            localUserIdProvider = { "user-1" },
+            imageStorage = FakeImageStorage(),
+            imageReferences = FakeImageReferenceChecker(),
+            reactionDao = FakeReactionDao(),
+            bookmarkDao = FakeBookmarkDao(),
+            notificationDao = FakeNotificationDao(),
+            transactions = DirectTransactionRunner,
+            feedIndex = NoOpFeedIndexWriter
+        )
+        val otherRepo = CommunityRepository(
+            dao = dao,
+            context = null,
+            ownerNameProvider = { "Other" },
+            localUserIdProvider = { "user-2" },
+            imageStorage = FakeImageStorage(),
+            imageReferences = FakeImageReferenceChecker(),
+            reactionDao = FakeReactionDao(),
+            bookmarkDao = FakeBookmarkDao(),
+            notificationDao = FakeNotificationDao(),
+            transactions = DirectTransactionRunner,
+            feedIndex = NoOpFeedIndexWriter
+        )
+        ownerRepo.createPost("Mine", "dog", "Milo", emptyList())
+        otherRepo.createPost("Theirs", "cat", "Luna", emptyList())
+        val mine = ownerRepo.myPosts.first()
+        assertEquals(1, mine.size)
+        assertEquals("Mine", mine.first().content)
     }
 
     @Test

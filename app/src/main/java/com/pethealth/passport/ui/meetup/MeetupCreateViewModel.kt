@@ -29,7 +29,8 @@ class MeetupCreateViewModel(
         startAt: Long,
         endAt: Long?,
         maxParticipants: Int? = null,
-        imageUris: List<String> = emptyList()
+        imageUris: List<String> = emptyList(),
+        eventType: String = com.pethealth.passport.data.local.entity.Meetup.EVENT_TYPE_MEETUP
     ): Result<Long> = meetupRepository.createMeetup(
         hostPetId = hostPetId,
         title = title,
@@ -41,6 +42,7 @@ class MeetupCreateViewModel(
         startAt = startAt,
         endAt = endAt,
         maxParticipants = maxParticipants,
-        imageUris = imageUris
+        imageUris = imageUris,
+        eventType = eventType
     )
 }

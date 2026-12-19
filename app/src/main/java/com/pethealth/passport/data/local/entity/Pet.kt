@@ -1,5 +1,6 @@
 package com.pethealth.passport.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -18,5 +19,7 @@ data class Pet(
     val ownerPhone: String = "",
     val photoUri: String? = null,
     val notes: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0")
+    val isRemotePlaceholder: Boolean = false
 )

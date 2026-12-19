@@ -7,6 +7,7 @@ import com.pethealth.passport.data.local.entity.AdoptionListing
 import com.pethealth.passport.data.local.entity.FeedItem
 import com.pethealth.passport.util.ImageStorage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class AdoptionRepository(
     private val dao: AdoptionDao,
@@ -18,6 +19,11 @@ class AdoptionRepository(
     private val feedIndex: FeedIndexWriter = NoOpFeedIndexWriter
 ) {
     val listings: Flow<List<AdoptionListing>> = dao.observeListings()
+
+    val myListings: Flow<List<AdoptionListing>> = dao.observeListings().map { items ->
+        val userId = requireLocalUserId()
+        items.filter { it.creatorUserId == userId }
+    }
 
     fun observeListing(id: Long): Flow<AdoptionListing?> = dao.observeListing(id)
 

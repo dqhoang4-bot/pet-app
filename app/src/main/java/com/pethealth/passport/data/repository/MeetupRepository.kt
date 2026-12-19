@@ -10,6 +10,7 @@ import com.pethealth.passport.data.local.entity.MeetupImage
 import com.pethealth.passport.data.local.entity.MeetupInterest
 import com.pethealth.passport.data.local.entity.MeetupRequest
 import com.pethealth.passport.data.local.entity.Notification
+import com.pethealth.passport.data.local.model.MeetupInterestWithPet
 import com.pethealth.passport.data.local.model.MeetupRequestWithPet
 import com.pethealth.passport.data.local.model.MeetupSummary
 import com.pethealth.passport.util.DirectImageStorage
@@ -45,6 +46,9 @@ class MeetupRepository(
 
     fun interests(meetupId: Long): Flow<List<MeetupInterest>> = dao.observeInterests(meetupId)
 
+    fun interestDetails(meetupId: Long): Flow<List<MeetupInterestWithPet>> =
+        dao.observeInterestDetails(meetupId)
+
     fun userInterests(): Flow<List<MeetupInterest>> =
         dao.observeInterestsForUser(userIdProvider())
 
@@ -61,13 +65,15 @@ class MeetupRepository(
         startAt: Long,
         endAt: Long?,
         maxParticipants: Int?,
-        imageUris: List<String> = emptyList()
+        imageUris: List<String> = emptyList(),
+        eventType: String = Meetup.EVENT_TYPE_MEETUP
     ): Result<Long> = runCatching {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) throw MeetupException(MeetupError.TITLE_REQUIRED)
         val cleanPlace = placeName.trim()
         if (cleanPlace.isEmpty()) throw MeetupException(MeetupError.PLACE_REQUIRED)
         if (activity !in Meetup.ACTIVITIES) throw MeetupException(MeetupError.INVALID_ACTIVITY)
+        if (eventType !in Meetup.EVENT_TYPES) throw MeetupException(MeetupError.INVALID_EVENT_TYPE)
         val now = clock()
         if (startAt <= now) throw MeetupException(MeetupError.INVALID_TIME)
         if (endAt != null && endAt <= startAt) throw MeetupException(MeetupError.INVALID_TIME)
@@ -92,7 +98,8 @@ class MeetupRepository(
                         endAt = endAt,
                         maxParticipants = maxParticipants,
                         status = Meetup.STATUS_OPEN,
-                        createdAt = now
+                        createdAt = now,
+                        eventType = eventType
                     )
                 )
                 if (stored.isNotEmpty()) {
@@ -113,7 +120,8 @@ class MeetupRepository(
 
     suspend fun toggleInterest(
         meetupId: Long,
-        status: String = MeetupInterest.STATUS_ATTENDING
+        status: String = MeetupInterest.STATUS_ATTENDING,
+        petId: Long? = null
     ): Result<Boolean> = runCatching {
         if (status !in MeetupInterest.STATUSES) {
             throw MeetupException(MeetupError.INVALID_ACTIVITY)
@@ -138,7 +146,8 @@ class MeetupRepository(
                             userId = actorId,
                             status = status,
                             createdAt = now,
-                            updatedAt = now
+                            updatedAt = now,
+                            petId = petId
                         )
                     )
                     active = true
@@ -148,7 +157,9 @@ class MeetupRepository(
                     active = false
                 }
                 else -> {
-                    dao.updateInterest(existing.copy(status = status, updatedAt = now))
+                    dao.updateInterest(
+                        existing.copy(status = status, updatedAt = now, petId = petId)
+                    )
                     active = true
                 }
             }

@@ -1,0 +1,770 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Generic helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function validString(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+    function validNonEmptyString(value, maxLen) {
+      return value is string && value.size() > 0 && value.size() <= maxLen;
+    }
+    function validIdString(value) {
+      return value is string && value.size() > 0 && value.size() <= 128;
+    }
+    // Android timestamps are epoch milliseconds (Long/int). Keep remote timestamps as epoch ms.
+    function validTimestamp(value) {
+      return value is int && value > 0;
+    }
+
+    function isDocOwner() {
+      return signedIn() && resource.data.ownerUid == uid();
+    }
+    function isDocAuthor() {
+      return signedIn() && resource.data.authorUid == uid();
+    }
+    function isDocFollower() {
+      return signedIn() && resource.data.followerUid == uid();
+    }
+    function isDocRequester() {
+      return signedIn() && resource.data.requesterUid == uid();
+    }
+    function isDocReporter() {
+      return signedIn() && resource.data.reporterUid == uid();
+    }
+    function isDocApplicant() {
+      return signedIn() && resource.data.applicantUid == uid();
+    }
+
+    function petOwnedBy(petId, ownerUid) {
+      return validIdString(petId)
+        && exists(/databases/$(database)/documents/pets/$(petId))
+        && get(/databases/$(database)/documents/pets/$(petId)).data.ownerUid == ownerUid;
+    }
+    function usernameOwnedBy(username, ownerUid) {
+      return validIdString(username)
+        && exists(/databases/$(database)/documents/usernames/$(username))
+        && get(/databases/$(database)/documents/usernames/$(username)).data.uid == ownerUid;
+    }
+
+    // ---------- Parent lookups ----------
+    function canReadPost(postId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/posts/$(postId))
+        && (
+          get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public'
+          || get(/databases/$(database)/documents/posts/$(postId)).data.authorUid == uid()
+        );
+    }
+    function commentExists(postId, commentId) {
+      return validIdString(commentId)
+        && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(commentId));
+    }
+    function parentCommentValid(postId) {
+      return !request.resource.data.keys().hasAny(['parentId'])
+        || request.resource.data.parentId == null
+        || (
+          validIdString(request.resource.data.parentId)
+          && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId))
+          && (
+            !get(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId))
+              .data.keys().hasAny(['parentId'])
+            || get(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId))
+              .data.parentId == null
+          )
+        );
+    }
+    function listingExists(listingId) {
+      return validIdString(listingId)
+        && exists(/databases/$(database)/documents/adoptionListings/$(listingId));
+    }
+    function listingOwnerUid(listingId) {
+      return get(/databases/$(database)/documents/adoptionListings/$(listingId)).data.ownerUid;
+    }
+    function listingStatus(listingId) {
+      return get(/databases/$(database)/documents/adoptionListings/$(listingId)).data.status;
+    }
+    function eventExists(eventId) {
+      return validIdString(eventId)
+        && exists(/databases/$(database)/documents/events/$(eventId));
+    }
+    function eventOwnerUid(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data.ownerUid;
+    }
+    function eventStatus(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data.status;
+    }
+    function reportExists(reportId) {
+      return validIdString(reportId)
+        && exists(/databases/$(database)/documents/lostFoundReports/$(reportId));
+    }
+    function reportStatus(reportId) {
+      return get(/databases/$(database)/documents/lostFoundReports/$(reportId)).data.status;
+    }
+    function actorNameMatches(name) {
+      return exists(/databases/$(database)/documents/users/$(uid()))
+        && get(/databases/$(database)/documents/users/$(uid())).data.displayName == name;
+    }
+
+    // ---------- Field validators ----------
+    function validUserData(d) {
+      return validNonEmptyString(d.displayName, 80)
+        && (!d.keys().hasAny(['username']) || validIdString(d.username))
+        && (!d.keys().hasAny(['bio']) || validString(d.bio, 500))
+        && (!d.keys().hasAny(['photoUrl']) || validString(d.photoUrl, 2048))
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validPetData(d) {
+      return validNonEmptyString(d.name, 80)
+        && validNonEmptyString(d.species, 40)
+        && (!d.keys().hasAny(['breed']) || validString(d.breed, 80))
+        && (!d.keys().hasAny(['gender']) || d.gender in ['male', 'female', 'unknown'])
+        && (!d.keys().hasAny(['birthDate']) || (d.birthDate is int && d.birthDate >= 0))
+        && (!d.keys().hasAny(['weightKg']) || (d.weightKg is number && d.weightKg >= 0 && d.weightKg <= 1000))
+        && (!d.keys().hasAny(['color']) || validString(d.color, 40))
+        && (!d.keys().hasAny(['ownerName']) || validString(d.ownerName, 80))
+        && (!d.keys().hasAny(['photoUrl']) || validString(d.photoUrl, 2048))
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validPetProfileData(d) {
+      return validString(d.ownerName, 80)
+        && validNonEmptyString(d.petName, 80)
+        && validNonEmptyString(d.species, 40)
+        && (!d.keys().hasAny(['breed']) || validString(d.breed, 80))
+        && (!d.keys().hasAny(['bio']) || validString(d.bio, 500))
+        && (!d.keys().hasAny(['imageUrl']) || validString(d.imageUrl, 2048))
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validPostData(d) {
+      let imagesOk = !d.keys().hasAny(['imageUrls'])
+        || (d.imageUrls is list && d.imageUrls.size() <= 6);
+      let hasContentOrImage = validNonEmptyString(d.content, 5000)
+        || (d.keys().hasAny(['imageUrls']) && d.imageUrls is list && d.imageUrls.size() > 0);
+      return validString(d.authorName, 80)
+        && validString(d.petName, 80)
+        && validString(d.speciesTag, 40)
+        && hasContentOrImage
+        && d.contentType in ['post', 'quick_status']
+        && d.visibility in ['public', 'private']
+        && imagesOk
+        && (!d.keys().hasAny(['statusKey']) || validString(d.statusKey, 64))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function onlyPostCountersChanged() {
+      let oldLike = resource.data.likeCount;
+      let oldComment = resource.data.commentCount;
+      let newLike = request.resource.data.likeCount;
+      let newComment = request.resource.data.commentCount;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let likeChanged = newLike != oldLike;
+      let commentChanged = newComment != oldComment;
+      return resource.data.visibility == 'public'
+        && changed.hasOnly(['likeCount', 'commentCount'])
+        && oldLike is int && oldComment is int
+        && newLike is int && newComment is int
+        && oldLike >= 0 && oldComment >= 0
+        && newLike >= 0 && newComment >= 0
+        && (
+          (likeChanged && !commentChanged
+            && (newLike == oldLike + 1 || newLike == oldLike - 1))
+          || (commentChanged && !likeChanged
+            && (newComment == oldComment + 1 || newComment == oldComment - 1))
+        );
+    }
+
+    function validFollowTarget() {
+      let d = request.resource.data;
+      return d.followerUid == uid()
+        && d.targetType in ['OWNER', 'PET']
+        && validIdString(d.targetId)
+        && validIdString(d.ownerUid)
+        && (
+          (d.targetType == 'OWNER' && d.targetId == d.ownerUid && d.targetId != uid())
+          || (
+            d.targetType == 'PET'
+            && exists(/databases/$(database)/documents/petProfiles/$(d.targetId))
+            && get(/databases/$(database)/documents/petProfiles/$(d.targetId)).data.ownerUid == d.ownerUid
+          )
+        );
+    }
+
+    function validListingData(d) {
+      return validNonEmptyString(d.ownerName, 80)
+        && validNonEmptyString(d.title, 120)
+        && validNonEmptyString(d.petName, 80)
+        && validNonEmptyString(d.species, 40)
+        && (!d.keys().hasAny(['breed']) || validString(d.breed, 80))
+        && (!d.keys().hasAny(['ageMonths']) || d.ageMonths == null || (d.ageMonths is int && d.ageMonths >= 0 && d.ageMonths <= 600))
+        && (!d.keys().hasAny(['gender']) || d.gender in ['male', 'female', 'unknown'])
+        && validString(d.description, 3000)
+        && (!d.keys().hasAny(['reason']) || validString(d.reason, 1000))
+        && (!d.keys().hasAny(['requirements']) || validString(d.requirements, 1000))
+        && (!d.keys().hasAny(['contactPhone']) || validString(d.contactPhone, 30))
+        && (!d.keys().hasAny(['contactEmail']) || validString(d.contactEmail, 120))
+        && (!d.keys().hasAny(['imageUrl']) || validString(d.imageUrl, 2048))
+        && d.status in ['available', 'adopted', 'closed']
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validApplicationData(d) {
+      return validNonEmptyString(d.applicantName, 80)
+        && validIdString(d.ownerUid)
+        && validIdString(d.applicantUid)
+        && (!d.keys().hasAny(['contactPhone']) || validString(d.contactPhone, 30))
+        && (!d.keys().hasAny(['contactEmail']) || validString(d.contactEmail, 120))
+        && (!d.keys().hasAny(['message']) || validString(d.message, 1000))
+        && d.status in ['pending', 'accepted', 'rejected', 'cancelled']
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validReportData(d) {
+      return d.kind in ['lost', 'found']
+        && d.status in ['active', 'reunited', 'closed']
+        && validNonEmptyString(d.petName, 80)
+        && validNonEmptyString(d.species, 40)
+        && (!d.keys().hasAny(['breed']) || validString(d.breed, 80))
+        && (!d.keys().hasAny(['color']) || validString(d.color, 40))
+        && (!d.keys().hasAny(['distinguishingFeatures']) || validString(d.distinguishingFeatures, 1000))
+        && (!d.keys().hasAny(['imageUrl']) || validString(d.imageUrl, 2048))
+        && validNonEmptyString(d.location, 200)
+        && (!d.keys().hasAny(['occurredAt']) || d.occurredAt == null || validTimestamp(d.occurredAt))
+        && validNonEmptyString(d.description, 2000)
+        && (!d.keys().hasAny(['contactPhone']) || validString(d.contactPhone, 30))
+        && (!d.keys().hasAny(['contactEmail']) || validString(d.contactEmail, 120))
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validSightingData(d) {
+      return validNonEmptyString(d.reporterName, 80)
+        && validNonEmptyString(d.description, 2000)
+        && (!d.keys().hasAny(['imageUrl']) || validString(d.imageUrl, 2048))
+        && (!d.keys().hasAny(['location']) || validString(d.location, 200))
+        && (!d.keys().hasAny(['seenAt']) || d.seenAt == null || validTimestamp(d.seenAt))
+        && (!d.keys().hasAny(['contactPhone']) || validString(d.contactPhone, 30))
+        && (!d.keys().hasAny(['contactEmail']) || validString(d.contactEmail, 120))
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validEventData(d) {
+      return validNonEmptyString(d.title, 120)
+        && (!d.keys().hasAny(['description']) || validString(d.description, 2000))
+        && (!d.keys().hasAny(['activity']) || d.activity in ['walk', 'play', 'socialize', 'other'])
+        && validNonEmptyString(d.placeName, 200)
+        && (!d.keys().hasAny(['latitude']) || d.latitude == null || (d.latitude is number && d.latitude >= -90 && d.latitude <= 90))
+        && (!d.keys().hasAny(['longitude']) || d.longitude == null || (d.longitude is number && d.longitude >= -180 && d.longitude <= 180))
+        && validTimestamp(d.startAt)
+        && (!d.keys().hasAny(['endAt']) || d.endAt == null || (validTimestamp(d.endAt) && d.endAt > d.startAt))
+        && (!d.keys().hasAny(['maxParticipants']) || d.maxParticipants == null || (d.maxParticipants is int && d.maxParticipants >= 1 && d.maxParticipants <= 10000))
+        && d.status in ['open', 'full', 'cancelled', 'completed']
+        && d.eventType in ['meetup', 'workshop', 'competition', 'gathering', 'other']
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['updatedAt']) || validTimestamp(d.updatedAt));
+    }
+
+    function validRequestData(d) {
+      return validIdString(d.requesterUid)
+        && validIdString(d.requesterPetId)
+        && (!d.keys().hasAny(['message']) || validString(d.message, 1000))
+        && d.status in ['pending', 'accepted', 'rejected', 'cancelled']
+        && (!d.keys().hasAny(['createdAt']) || validTimestamp(d.createdAt))
+        && (!d.keys().hasAny(['respondedAt']) || d.respondedAt == null || validTimestamp(d.respondedAt));
+    }
+
+    function validNotificationData(d) {
+      return validIdString(d.recipientUid)
+        && validIdString(d.actorUid)
+        && validNonEmptyString(d.actorName, 80)
+        && d.type in [
+          'reaction', 'comment', 'reply', 'meetup_interest', 'follow',
+          'adoption_application', 'adoption_status', 'lost_found_sighting',
+          'event_request', 'event_status'
+        ]
+        && d.targetType in [
+          'POST', 'COMMENT', 'MEETUP', 'EVENT', 'PET', 'OWNER',
+          'ADOPTION_LISTING', 'LOST_FOUND_REPORT', 'SIGHTING', 'USER'
+        ]
+        && validIdString(d.targetId)
+        && validNonEmptyString(d.message, 500)
+        && d.read == false
+        && validTimestamp(d.createdAt);
+    }
+
+    // ---------- Users & private subcollections ----------
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if uid() == userId
+        && request.resource.data.keys().hasOnly(
+          ['displayName', 'username', 'bio', 'photoUrl', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAny(['displayName'])
+        && validUserData(request.resource.data)
+        && (!request.resource.data.keys().hasAny(['username'])
+          || usernameOwnedBy(request.resource.data.username, uid()));
+      allow update: if uid() == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'bio', 'photoUrl', 'updatedAt'])
+        && validUserData(request.resource.data);
+      allow delete: if false;
+
+      match /bookmarks/{postId} {
+        allow read, delete: if uid() == userId;
+        allow create: if uid() == userId
+          && canReadPost(postId)
+          && request.resource.data.keys().hasOnly(['postId', 'createdAt'])
+          && (!request.resource.data.keys().hasAny(['postId']) || request.resource.data.postId == postId)
+          && (!request.resource.data.keys().hasAny(['createdAt']) || validTimestamp(request.resource.data.createdAt));
+        allow update: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow read, delete: if uid() == userId;
+        allow update: if uid() == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(
+            ['recipientUid', 'actorUid', 'actorName', 'type', 'targetType', 'targetId', 'message', 'read', 'createdAt']
+          )
+          && request.resource.data.keys().hasAll(
+            ['recipientUid', 'actorUid', 'actorName', 'type', 'targetType', 'targetId', 'message', 'read', 'createdAt']
+          )
+          && request.resource.data.recipientUid == userId
+          && request.resource.data.recipientUid != uid()
+          && request.resource.data.actorUid == uid()
+          && actorNameMatches(request.resource.data.actorName)
+          && validNotificationData(request.resource.data);
+      }
+
+      match /devices/{token} {
+        allow read, delete: if uid() == userId;
+        allow create, update: if uid() == userId
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'createdAt', 'updatedAt'])
+          && (!request.resource.data.keys().hasAny(['token']) || request.resource.data.token == token)
+          && validNonEmptyString(token, 4096)
+          && (!request.resource.data.keys().hasAny(['platform'])
+            || request.resource.data.platform in ['android', 'web', 'ios'])
+          && (!request.resource.data.keys().hasAny(['createdAt']) || validTimestamp(request.resource.data.createdAt))
+          && (!request.resource.data.keys().hasAny(['updatedAt']) || validTimestamp(request.resource.data.updatedAt));
+      }
+    }
+
+    // ---------- Username uniqueness (immutable client-side after profile claim) ----------
+    match /usernames/{username} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validIdString(username)
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+        && request.resource.data.uid == uid()
+        && validTimestamp(request.resource.data.createdAt);
+      allow update: if false;
+      allow delete: if signedIn()
+        && resource.data.uid == uid()
+        && (
+          !exists(/databases/$(database)/documents/users/$(uid()))
+          || !get(/databases/$(database)/documents/users/$(uid())).data.keys().hasAny(['username'])
+          || get(/databases/$(database)/documents/users/$(uid())).data.username != username
+        );
+    }
+
+    // ---------- Private pets (no health data exposed; owner-only) ----------
+    match /pets/{petId} {
+      allow read: if isDocOwner();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['ownerUid', 'name', 'species', 'breed', 'gender', 'birthDate', 'weightKg', 'color', 'ownerName', 'photoUrl', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAll(['ownerUid', 'name', 'species', 'createdAt'])
+        && request.resource.data.ownerUid == uid()
+        && validPetData(request.resource.data);
+      allow update: if isDocOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'species', 'breed', 'gender', 'birthDate', 'weightKg', 'color', 'ownerName', 'photoUrl', 'updatedAt'])
+        && validPetData(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    // ---------- Public pet profiles (explicit safe-field whitelist) ----------
+    match /petProfiles/{profileId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['ownerUid', 'ownerName', 'petName', 'species', 'breed', 'bio', 'imageUrl', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAll(['ownerUid', 'ownerName', 'petName', 'species', 'createdAt'])
+        && request.resource.data.ownerUid == uid()
+        && validPetProfileData(request.resource.data);
+      allow update: if isDocOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['ownerName', 'petName', 'species', 'breed', 'bio', 'imageUrl', 'updatedAt'])
+        && validPetProfileData(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    // ---------- Posts / Quick Status + comments + reactions ----------
+    match /posts/{postId} {
+      allow read: if signedIn()
+        && (resource.data.visibility == 'public' || resource.data.authorUid == uid());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['authorUid', 'authorName', 'petName', 'speciesTag', 'content', 'contentType',
+           'visibility', 'statusKey', 'imageUrls', 'createdAt', 'updatedAt', 'likeCount', 'commentCount']
+        )
+        && request.resource.data.keys().hasAll(
+          ['authorUid', 'authorName', 'petName', 'speciesTag', 'content', 'contentType', 'visibility', 'createdAt']
+        )
+        && request.resource.data.authorUid == uid()
+        && validTimestamp(request.resource.data.createdAt)
+        && validPostData(request.resource.data)
+        && (!request.resource.data.keys().hasAny(['likeCount'])
+          || (request.resource.data.likeCount is int && request.resource.data.likeCount == 0))
+        && (!request.resource.data.keys().hasAny(['commentCount'])
+          || (request.resource.data.commentCount is int && request.resource.data.commentCount == 0));
+      allow update: if signedIn() && (
+        (
+          isDocAuthor()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['authorName', 'content', 'visibility', 'petName', 'speciesTag', 'statusKey', 'imageUrls', 'updatedAt'])
+          && validPostData(request.resource.data)
+        )
+        || onlyPostCountersChanged()
+      );
+      allow delete: if isDocAuthor();
+
+      match /comments/{commentId} {
+        allow read: if canReadPost(postId);
+        allow create: if canReadPost(postId)
+          && request.resource.data.keys().hasOnly(
+            ['authorUid', 'authorName', 'content', 'parentId', 'createdAt', 'updatedAt']
+          )
+          && request.resource.data.keys().hasAll(['authorUid', 'content', 'createdAt'])
+          && request.resource.data.authorUid == uid()
+          && validNonEmptyString(request.resource.data.content, 2000)
+          && validTimestamp(request.resource.data.createdAt)
+          && (!request.resource.data.keys().hasAny(['authorName'])
+            || validString(request.resource.data.authorName, 80))
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt))
+          && parentCommentValid(postId);
+        allow update: if canReadPost(postId)
+          && isDocAuthor()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'content', 'updatedAt'])
+          && validNonEmptyString(request.resource.data.content, 2000)
+          && (!request.resource.data.keys().hasAny(['authorName'])
+            || validString(request.resource.data.authorName, 80))
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt));
+        allow delete: if canReadPost(postId) && isDocAuthor();
+
+        match /reactions/{userId} {
+          allow read: if canReadPost(postId) && commentExists(postId, commentId);
+          allow create: if canReadPost(postId)
+            && commentExists(postId, commentId)
+            && userId == uid()
+            && request.resource.data.keys().hasOnly(['userId', 'type', 'createdAt'])
+            && request.resource.data.keys().hasAll(['userId', 'type', 'createdAt'])
+            && request.resource.data.userId == uid()
+            && request.resource.data.type in ['like']
+            && validTimestamp(request.resource.data.createdAt);
+          allow delete: if canReadPost(postId)
+            && commentExists(postId, commentId)
+            && userId == uid();
+          allow update: if false;
+        }
+      }
+
+      match /reactions/{userId} {
+        allow read: if canReadPost(postId);
+        allow create: if canReadPost(postId)
+          && userId == uid()
+          && request.resource.data.keys().hasOnly(['userId', 'type', 'createdAt'])
+          && request.resource.data.keys().hasAll(['userId', 'type', 'createdAt'])
+          && request.resource.data.userId == uid()
+          && request.resource.data.type in ['like']
+          && validTimestamp(request.resource.data.createdAt);
+        allow delete: if canReadPost(postId) && userId == uid();
+        allow update: if false;
+      }
+    }
+
+    // ---------- Follows (OWNER or PET target, deterministic doc id) ----------
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['followerUid', 'targetType', 'targetId', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['followerUid', 'targetType', 'targetId', 'ownerUid', 'createdAt'])
+        && validFollowTarget()
+        && validTimestamp(request.resource.data.createdAt)
+        && followId == uid() + '_' + request.resource.data.targetType + '_' + request.resource.data.targetId;
+      allow update: if false;
+      allow delete: if isDocFollower();
+    }
+
+    // ---------- Stories (24h expiry enforced by client/TTL; not by rules list queries) ----------
+    match /petStories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['authorUid', 'authorName', 'petName', 'species', 'imageUrl', 'caption', 'createdAt', 'expiresAt']
+        )
+        && request.resource.data.keys().hasAll(['authorUid', 'authorName', 'imageUrl', 'createdAt', 'expiresAt'])
+        && request.resource.data.authorUid == uid()
+        && validNonEmptyString(request.resource.data.authorName, 80)
+        && (!request.resource.data.keys().hasAny(['petName']) || validString(request.resource.data.petName, 80))
+        && (!request.resource.data.keys().hasAny(['species']) || validString(request.resource.data.species, 40))
+        && validString(request.resource.data.imageUrl, 2048)
+        && (!request.resource.data.keys().hasAny(['caption']) || validString(request.resource.data.caption, 500))
+        && validTimestamp(request.resource.data.createdAt)
+        && validTimestamp(request.resource.data.expiresAt)
+        && request.resource.data.expiresAt > request.resource.data.createdAt
+        && request.resource.data.expiresAt <= request.resource.data.createdAt + 86400000;
+      allow update: if isDocAuthor()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'caption'])
+        && (!request.resource.data.keys().hasAny(['authorName'])
+          || validString(request.resource.data.authorName, 80))
+        && (!request.resource.data.keys().hasAny(['caption']) || validString(request.resource.data.caption, 500));
+      allow delete: if isDocAuthor();
+    }
+
+    // ---------- Adoption ----------
+    match /adoptionListings/{listingId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['ownerUid', 'ownerName', 'petId', 'title', 'petName', 'species', 'breed', 'ageMonths',
+           'gender', 'description', 'reason', 'requirements', 'contactPhone', 'contactEmail',
+           'imageUrl', 'status', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAll(
+          ['ownerUid', 'ownerName', 'title', 'petName', 'species', 'description', 'status', 'createdAt']
+        )
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.status == 'available'
+        && validTimestamp(request.resource.data.createdAt)
+        && validListingData(request.resource.data)
+        && (!request.resource.data.keys().hasAny(['petId'])
+          || request.resource.data.petId == null
+          || petOwnedBy(request.resource.data.petId, uid()));
+      allow update: if isDocOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['ownerName', 'title', 'petName', 'species', 'breed', 'ageMonths', 'gender',
+           'description', 'reason', 'requirements', 'contactPhone', 'contactEmail',
+           'imageUrl', 'status', 'updatedAt']
+        )
+        && validListingData(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /adoptionApplications/{applicationId} {
+      allow read: if signedIn() && (
+        resource.data.applicantUid == uid()
+        || resource.data.ownerUid == uid()
+      );
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['listingId', 'ownerUid', 'applicantUid', 'applicantName', 'contactPhone', 'contactEmail',
+           'message', 'status', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAll(
+          ['listingId', 'ownerUid', 'applicantUid', 'applicantName', 'status', 'createdAt']
+        )
+        && validIdString(request.resource.data.listingId)
+        && request.resource.data.applicantUid == uid()
+        && request.resource.data.status == 'pending'
+        && validTimestamp(request.resource.data.createdAt)
+        && validApplicationData(request.resource.data)
+        && listingExists(request.resource.data.listingId)
+        && listingStatus(request.resource.data.listingId) == 'available'
+        && request.resource.data.ownerUid == listingOwnerUid(request.resource.data.listingId)
+        && listingOwnerUid(request.resource.data.listingId) != uid()
+        && applicationId == request.resource.data.listingId + '_' + uid();
+      allow update: if signedIn() && (
+        (
+          isDocApplicant()
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt))
+        )
+        || (
+          resource.data.ownerUid == uid()
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['accepted', 'rejected']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt))
+          && (
+            request.resource.data.status == 'rejected'
+            || listingStatus(resource.data.listingId) == 'available'
+          )
+        )
+      );
+      allow delete: if isDocApplicant() && resource.data.status in ['pending', 'cancelled'];
+    }
+
+    // ---------- Lost & Found ----------
+    match /lostFoundReports/{reportId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['ownerUid', 'kind', 'status', 'petId', 'petName', 'species', 'breed', 'color',
+           'distinguishingFeatures', 'imageUrl', 'location', 'occurredAt', 'description',
+           'contactPhone', 'contactEmail', 'createdAt', 'updatedAt']
+        )
+        && request.resource.data.keys().hasAll(
+          ['ownerUid', 'kind', 'status', 'petName', 'species', 'location', 'description', 'createdAt']
+        )
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.status == 'active'
+        && validTimestamp(request.resource.data.createdAt)
+        && validReportData(request.resource.data)
+        && (!request.resource.data.keys().hasAny(['petId'])
+          || request.resource.data.petId == null
+          || petOwnedBy(request.resource.data.petId, uid()));
+      allow update: if isDocOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['petName', 'species', 'breed', 'color', 'distinguishingFeatures', 'imageUrl',
+           'location', 'occurredAt', 'description', 'contactPhone', 'contactEmail', 'status', 'updatedAt']
+        )
+        && validReportData(request.resource.data);
+      allow delete: if isDocOwner();
+
+      match /sightings/{sightingId} {
+        allow read: if signedIn() && reportExists(reportId);
+        allow create: if signedIn()
+          && reportExists(reportId)
+          && reportStatus(reportId) == 'active'
+          && request.resource.data.keys().hasOnly(
+            ['reporterUid', 'reporterName', 'description', 'imageUrl', 'location', 'seenAt',
+             'contactPhone', 'contactEmail', 'createdAt', 'updatedAt']
+          )
+          && request.resource.data.keys().hasAll(['reporterUid', 'reporterName', 'description', 'createdAt'])
+          && request.resource.data.reporterUid == uid()
+          && validTimestamp(request.resource.data.createdAt)
+          && validSightingData(request.resource.data);
+        allow update: if isDocReporter()
+          && reportExists(reportId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['reporterName', 'description', 'imageUrl', 'location', 'seenAt',
+             'contactPhone', 'contactEmail', 'updatedAt']
+          )
+          && validSightingData(request.resource.data);
+        allow delete: if isDocReporter();
+      }
+    }
+
+    // ---------- Events / Meetups ----------
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['ownerUid', 'hostPetId', 'title', 'description', 'activity', 'placeName',
+           'latitude', 'longitude', 'startAt', 'endAt', 'maxParticipants', 'status',
+           'createdAt', 'updatedAt', 'eventType']
+        )
+        && request.resource.data.keys().hasAll(
+          ['ownerUid', 'title', 'placeName', 'startAt', 'status', 'eventType', 'createdAt']
+        )
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.status == 'open'
+        && validTimestamp(request.resource.data.createdAt)
+        && validEventData(request.resource.data)
+        && (!request.resource.data.keys().hasAny(['hostPetId'])
+          || request.resource.data.hostPetId == null
+          || petOwnedBy(request.resource.data.hostPetId, uid()));
+      allow update: if isDocOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['title', 'description', 'activity', 'placeName', 'latitude', 'longitude',
+           'startAt', 'endAt', 'maxParticipants', 'status', 'eventType', 'updatedAt']
+        )
+        && validEventData(request.resource.data);
+      allow delete: if isDocOwner();
+
+      match /interests/{userId} {
+        allow read: if signedIn() && eventExists(eventId);
+        allow create: if signedIn()
+          && eventExists(eventId)
+          && eventStatus(eventId) in ['open', 'full']
+          && userId == uid()
+          && request.resource.data.keys().hasOnly(['userId', 'status', 'createdAt', 'updatedAt', 'petId'])
+          && request.resource.data.keys().hasAll(['userId', 'status', 'createdAt'])
+          && request.resource.data.userId == uid()
+          && request.resource.data.status in ['interested', 'attending']
+          && validTimestamp(request.resource.data.createdAt)
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt))
+          && (!request.resource.data.keys().hasAny(['petId'])
+            || request.resource.data.petId == null
+            || petOwnedBy(request.resource.data.petId, uid()));
+        allow update: if signedIn()
+          && eventExists(eventId)
+          && eventStatus(eventId) in ['open', 'full']
+          && userId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'petId', 'updatedAt'])
+          && request.resource.data.status in ['interested', 'attending']
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+            || validTimestamp(request.resource.data.updatedAt))
+          && (!request.resource.data.keys().hasAny(['petId'])
+            || request.resource.data.petId == null
+            || petOwnedBy(request.resource.data.petId, uid()));
+        allow delete: if signedIn() && userId == uid();
+      }
+
+      match /requests/{requestId} {
+        allow read: if signedIn() && eventExists(eventId);
+        allow create: if signedIn()
+          && eventExists(eventId)
+          && eventStatus(eventId) == 'open'
+          && eventOwnerUid(eventId) != uid()
+          && request.resource.data.keys().hasOnly(
+            ['requesterUid', 'requesterPetId', 'message', 'status', 'createdAt', 'respondedAt']
+          )
+          && request.resource.data.keys().hasAll(['requesterUid', 'requesterPetId', 'status', 'createdAt'])
+          && request.resource.data.requesterUid == uid()
+          && request.resource.data.status == 'pending'
+          && validIdString(request.resource.data.requesterPetId)
+          && petOwnedBy(request.resource.data.requesterPetId, uid())
+          && validTimestamp(request.resource.data.createdAt)
+          && validRequestData(request.resource.data)
+          && (!request.resource.data.keys().hasAny(['respondedAt'])
+            || request.resource.data.respondedAt == null)
+          && requestId == eventId + '_' + uid();
+        allow update: if signedIn() && (
+          (
+            isDocRequester()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          )
+          || (
+            eventExists(eventId)
+            && eventOwnerUid(eventId) == uid()
+            && resource.data.status == 'pending'
+            && request.resource.data.status in ['accepted', 'rejected']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+            && validTimestamp(request.resource.data.respondedAt)
+          )
+        );
+        allow delete: if isDocRequester() && resource.data.status == 'pending';
+      }
+    }
+  }
+}

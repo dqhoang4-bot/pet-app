@@ -25,7 +25,11 @@ data class FeedItem(
         const val TYPE_ADOPTION = "ADOPTION"
         const val TYPE_LOST = "LOST"
         const val TYPE_FOUND = "FOUND"
+        const val TYPE_QUICK_STATUS = "QUICK_STATUS"
 
-        val ALL_TYPES = listOf(TYPE_POST, TYPE_MEETUP, TYPE_ADOPTION, TYPE_LOST, TYPE_FOUND)
+        val ALL_TYPES = listOf(
+            TYPE_POST, TYPE_MEETUP, TYPE_ADOPTION,
+            TYPE_LOST, TYPE_FOUND, TYPE_QUICK_STATUS
+        )
     }
 }

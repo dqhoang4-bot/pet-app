@@ -24,9 +24,12 @@ class AdoptionListFragment : Fragment() {
     private val showingMyApplications by lazy {
         arguments?.getBoolean(ARG_SHOW_MY_APPLICATIONS) == true
     }
+    private val showingMyListings by lazy {
+        arguments?.getBoolean(ARG_MY_LISTINGS) == true
+    }
 
     private val viewModel: AdoptionListViewModel by viewModels {
-        viewModelFactory { AdoptionViewModels.list(container) }
+        viewModelFactory { AdoptionViewModels.list(container, showingMyListings) }
     }
 
     private val listingAdapter = AdoptionListingAdapter { listing ->
@@ -73,8 +76,11 @@ class AdoptionListFragment : Fragment() {
 
         collectFlow(viewModel.state) { state ->
             binding.txtScreenTitle.text = getString(
-                if (state.showingMyApplications) R.string.adoption_my_applications
-                else R.string.adoption_title
+                when {
+                    state.showingMyApplications -> R.string.adoption_my_applications
+                    showingMyListings -> R.string.adoption_my_listings
+                    else -> R.string.adoption_title
+                }
             )
             binding.btnMyApplications.text = getString(
                 if (state.showingMyApplications) R.string.adoption_back_to_listings
@@ -82,7 +88,7 @@ class AdoptionListFragment : Fragment() {
             )
 
             binding.filterGroup.visible(!state.showingMyApplications)
-            binding.fabCreate.visible(!state.showingMyApplications)
+            binding.fabCreate.visible(!state.showingMyApplications && !showingMyListings)
             binding.recyclerListings.visible(!state.showingMyApplications && state.listings.isNotEmpty())
             binding.recyclerMyApplications.visible(
                 state.showingMyApplications && state.applications.isNotEmpty()
@@ -162,6 +168,7 @@ class AdoptionListFragment : Fragment() {
     companion object {
         const val ARG_LISTING_ID = "listingId"
         const val ARG_SHOW_MY_APPLICATIONS = "showMyApplications"
+        const val ARG_MY_LISTINGS = "myListings"
         const val DESTINATION_LIST = "adoptionListFragment"
         const val DESTINATION_MY_APPLICATIONS = "adoptionMyApplicationsFragment"
         const val DESTINATION_DETAIL = "adoptionDetailFragment"

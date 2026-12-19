@@ -21,6 +21,12 @@ abstract class AdoptionDao {
     @Query("SELECT * FROM adoption_listings WHERE id = :id")
     abstract suspend fun getListing(id: Long): AdoptionListing?
 
+    @Query("SELECT * FROM adoption_listings ORDER BY id ASC")
+    abstract suspend fun getAllListings(): List<AdoptionListing>
+
+    @Query("SELECT * FROM adoption_applications ORDER BY id ASC")
+    abstract suspend fun getAllApplications(): List<AdoptionApplication>
+
     @Insert
     abstract suspend fun insertListing(listing: AdoptionListing): Long
 
@@ -65,6 +71,9 @@ abstract class AdoptionDao {
 
     @Query("DELETE FROM adoption_applications")
     abstract suspend fun deleteAllApplications()
+
+    @Query("DELETE FROM adoption_listings WHERE creatorUserId LIKE 'seed-%'")
+    abstract suspend fun deleteDemoListings()
 
     @Query("DELETE FROM adoption_listings")
     abstract suspend fun deleteAllListings()

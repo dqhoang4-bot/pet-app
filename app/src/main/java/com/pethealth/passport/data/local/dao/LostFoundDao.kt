@@ -23,6 +23,9 @@ interface LostFoundDao {
     @Query("SELECT * FROM lost_found_reports WHERE id = :id")
     suspend fun getReport(id: Long): LostFoundReport?
 
+    @Query("SELECT * FROM lost_found_reports ORDER BY id ASC")
+    suspend fun getAllReports(): List<LostFoundReport>
+
     @Insert
     suspend fun insertReport(report: LostFoundReport): Long
 
@@ -49,6 +52,9 @@ interface LostFoundDao {
     )
     suspend fun getSightings(reportId: Long): List<LostFoundSighting>
 
+    @Query("SELECT * FROM lost_found_sightings ORDER BY id ASC")
+    suspend fun getAllSightings(): List<LostFoundSighting>
+
     @Query("SELECT * FROM lost_found_sightings WHERE id = :id")
     suspend fun getSighting(id: Long): LostFoundSighting?
 
@@ -63,6 +69,9 @@ interface LostFoundDao {
 
     @Query("DELETE FROM lost_found_sightings")
     suspend fun deleteAllSightings()
+
+    @Query("DELETE FROM lost_found_reports WHERE creatorUserId LIKE 'seed-%'")
+    suspend fun deleteDemoReports()
 
     @Query("DELETE FROM lost_found_reports")
     suspend fun deleteAllReports()

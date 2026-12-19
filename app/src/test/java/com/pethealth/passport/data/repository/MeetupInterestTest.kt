@@ -4,6 +4,7 @@ import com.pethealth.passport.data.local.entity.FeedItem
 import com.pethealth.passport.data.local.entity.Meetup
 import com.pethealth.passport.data.local.entity.MeetupInterest
 import com.pethealth.passport.data.local.entity.Pet
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,9 +49,11 @@ class MeetupInterestTest {
             maxParticipants = null
         ).getOrThrow()
 
-        assertTrue(fixture.repository.toggleInterest(meetupId).getOrThrow())
+        assertTrue(fixture.repository.toggleInterest(meetupId, petId = petId).getOrThrow())
         assertEquals(1, fixture.dao.interestCount())
-        assertEquals(MeetupInterest.STATUS_ATTENDING, fixture.dao.getInterest(meetupId, "user-1")!!.status)
+        val saved = fixture.dao.getInterest(meetupId, "user-1")!!
+        assertEquals(MeetupInterest.STATUS_ATTENDING, saved.status)
+        assertEquals(petId, saved.petId)
 
         // Switching status updates the same row rather than inserting a duplicate.
         assertTrue(
@@ -123,6 +126,53 @@ class MeetupInterestTest {
         assertTrue(fixture.feedDao.snapshot().none { it.type == FeedItem.TYPE_MEETUP })
         // Legacy requests table is still preserved / usable.
         assertTrue(fixture.dao.observeRequests(meetupId) != null)
+    }
+
+    @Test
+    fun createMeetup_defaultsToMeetupTypeAndValidatesEventType() = runBlocking {
+        val fixture = Fixture()
+        val petId = fixture.seedPet()
+        val meetupId = fixture.repository.createMeetup(
+            hostPetId = petId,
+            title = "Walk",
+            description = "",
+            placeName = "Park",
+            latitude = null,
+            longitude = null,
+            startAt = 10_000L,
+            endAt = null,
+            maxParticipants = null
+        ).getOrThrow()
+        assertEquals(Meetup.EVENT_TYPE_MEETUP, fixture.dao.getMeetup(meetupId)!!.eventType)
+
+        val workshopId = fixture.repository.createMeetup(
+            hostPetId = petId,
+            title = "Workshop",
+            description = "",
+            placeName = "Hall",
+            latitude = null,
+            longitude = null,
+            startAt = 10_000L,
+            endAt = null,
+            maxParticipants = null,
+            eventType = Meetup.EVENT_TYPE_WORKSHOP
+        ).getOrThrow()
+        assertEquals(Meetup.EVENT_TYPE_WORKSHOP, fixture.dao.getMeetup(workshopId)!!.eventType)
+
+        val invalid = fixture.repository.createMeetup(
+            hostPetId = petId,
+            title = "Bad",
+            description = "",
+            placeName = "Hall",
+            latitude = null,
+            longitude = null,
+            startAt = 10_000L,
+            endAt = null,
+            maxParticipants = null,
+            eventType = "unknown-type"
+        )
+        assertTrue(invalid.isFailure)
+        assertEquals(2, fixture.dao.observeMeetups().first().size)
     }
 
     @Test

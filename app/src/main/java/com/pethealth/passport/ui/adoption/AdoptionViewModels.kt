@@ -4,7 +4,8 @@ import com.pethealth.passport.data.repository.AdoptionRepository
 import com.pethealth.passport.di.AppContainer
 
 object AdoptionViewModels {
-    fun list(container: AppContainer) = AdoptionListViewModel(repository(container))
+    fun list(container: AppContainer, myListings: Boolean = false) =
+        AdoptionListViewModel(repository(container), myListings)
 
     fun edit(container: AppContainer, listingId: Long) =
         AdoptionEditViewModel(repository(container), container.petRepository, listingId)

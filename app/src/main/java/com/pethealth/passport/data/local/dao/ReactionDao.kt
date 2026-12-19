@@ -26,9 +26,15 @@ interface ReactionDao {
     fun observeReactionCount(targetType: String, targetId: Long): Flow<Int>
 
     @Query(
-        "SELECT * FROM reactions WHERE targetType = :targetType AND targetId = :targetId " +
-            "AND userId = :userId AND type = :type LIMIT 1"
+        "SELECT * FROM reactions WHERE targetType = :targetType ORDER BY createdAt ASC"
     )
+    fun observeByTargetType(targetType: String): Flow<List<Reaction>>
+
+    @Query("SELECT * FROM reactions ORDER BY id ASC")
+    suspend fun getAllReactions(): List<Reaction>
+
+    @Query("SELECT * FROM reactions WHERE targetType = :targetType AND targetId = :targetId " +
+        "AND userId = :userId AND type = :type LIMIT 1")
     suspend fun getReaction(
         targetType: String,
         targetId: Long,
@@ -50,6 +56,13 @@ interface ReactionDao {
             "(SELECT id FROM comments WHERE postId = :postId)"
     )
     suspend fun deleteCommentReactionsForPost(postId: Long)
+
+    @Query(
+        "DELETE FROM reactions WHERE userId LIKE 'seed-%' " +
+            "OR (targetType = 'POST' AND targetId NOT IN (SELECT id FROM posts)) " +
+            "OR (targetType = 'COMMENT' AND targetId NOT IN (SELECT id FROM comments))"
+    )
+    suspend fun deleteDemoAndOrphanReactions()
 
     @Query("DELETE FROM reactions")
     suspend fun deleteAllReactions()

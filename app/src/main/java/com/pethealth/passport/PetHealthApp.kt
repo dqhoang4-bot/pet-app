@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import com.pethealth.passport.data.remote.SyncScheduler
 import com.pethealth.passport.di.AppContainer
 import com.pethealth.passport.util.AppLocale
 import com.pethealth.passport.util.NotificationHelper
@@ -44,6 +45,16 @@ class PetHealthApp : Application() {
             container.seeder.seedIfNeeded()
             container.database.feedDao().cleanupOrphans()
             container.communityRepository.refreshRemote()
+        }
+        appScope.launch {
+            container.accountRepository.observeAuthState().collect { user ->
+                if (user != null) {
+                    container.accountRepository.applySessionScope(user)
+                    SyncScheduler.schedule(this@PetHealthApp)
+                } else {
+                    container.settings.localUserId = container.settings.deviceLocalUserId
+                }
+            }
         }
     }
 }

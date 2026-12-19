@@ -22,6 +22,9 @@ interface NotificationDao {
     @Query("SELECT * FROM notifications WHERE id = :id")
     suspend fun get(id: Long): Notification?
 
+    @Query("SELECT * FROM notifications ORDER BY id ASC")
+    suspend fun getAllNotifications(): List<Notification>
+
     @Insert
     suspend fun insert(notification: Notification): Long
 

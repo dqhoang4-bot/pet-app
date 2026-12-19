@@ -46,6 +46,9 @@ class PetListFragment : Fragment() {
         }
         binding.fabAdd.setOnClickListener(add)
         binding.btnEmptyAdd.setOnClickListener(add)
+        binding.btnDiscover.setOnClickListener {
+            findNavController().navigate(R.id.petDiscoveryFragment)
+        }
 
         collectFlow(viewModel.pets) { pets ->
             adapter.submitList(pets)

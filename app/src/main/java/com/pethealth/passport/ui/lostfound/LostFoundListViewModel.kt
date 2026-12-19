@@ -17,13 +17,15 @@ data class LostFoundListUiState(
 )
 
 class LostFoundListViewModel(
-    lostFoundRepository: LostFoundRepository
+    lostFoundRepository: LostFoundRepository,
+    myReports: Boolean = false
 ) : ViewModel() {
     private val kindFilter = MutableStateFlow<String?>(null)
     private val statusFilter = MutableStateFlow<String?>(null)
 
     val state: StateFlow<LostFoundListUiState> = combine(
-        lostFoundRepository.observeReports(),
+        if (myReports) lostFoundRepository.observeMyReports()
+        else lostFoundRepository.observeReports(),
         kindFilter,
         statusFilter
     ) { reports, kind, status ->

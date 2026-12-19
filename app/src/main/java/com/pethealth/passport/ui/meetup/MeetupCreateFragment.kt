@@ -19,6 +19,7 @@ import com.pethealth.passport.databinding.FragmentMeetupCreateBinding
 import com.pethealth.passport.ui.common.ImageStripAdapter
 import com.pethealth.passport.ui.common.collectFlow
 import com.pethealth.passport.ui.common.container
+import com.pethealth.passport.ui.common.eventTypeLabels
 import com.pethealth.passport.ui.common.featureMessage
 import com.pethealth.passport.ui.common.meetupActivityLabels
 import com.pethealth.passport.ui.common.pickDate
@@ -42,6 +43,7 @@ class MeetupCreateFragment : Fragment() {
     }
 
     private var activityKey = Meetup.DEFAULT_ACTIVITY
+    private var eventTypeKey = Meetup.EVENT_TYPE_MEETUP
     private var petIds: List<Long> = emptyList()
     private var selectedPetId: Long = 0L
     private var startAt: Long = 0L
@@ -76,6 +78,15 @@ class MeetupCreateFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.recyclerCreateImages.adapter = imagesAdapter
+        val typeLabels = eventTypeLabels(requireContext())
+        binding.actvEventType.setAdapter(
+            ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, typeLabels)
+        )
+        val initialEventTypeIndex = Meetup.EVENT_TYPES.indexOf(eventTypeKey).coerceAtLeast(0)
+        binding.actvEventType.setText(typeLabels[initialEventTypeIndex], false)
+        binding.actvEventType.setOnItemClickListener { _, _, position, _ ->
+            eventTypeKey = Meetup.EVENT_TYPES[position]
+        }
         val activityLabels = meetupActivityLabels(requireContext())
         binding.actvActivity.setAdapter(
             ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, activityLabels)
@@ -202,7 +213,8 @@ class MeetupCreateFragment : Fragment() {
                 startAt = startAt,
                 endAt = if (binding.chkHasEnd.isChecked) endAt else null,
                 maxParticipants = null,
-                imageUris = selectedImages.toList()
+                imageUris = selectedImages.toList(),
+                eventType = eventTypeKey
             ).onSuccess {
                 toast(getString(R.string.meetup_saved))
                 findNavController().navigateUp()

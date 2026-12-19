@@ -24,6 +24,9 @@ interface CommunityDao {
     @Query("SELECT * FROM posts WHERE remoteId = :remoteId LIMIT 1")
     suspend fun getPostByRemoteId(remoteId: String): Post?
 
+    @Query("SELECT * FROM posts ORDER BY id ASC")
+    suspend fun getAllPosts(): List<Post>
+
     @Insert
     suspend fun insertPost(post: Post): Long
 
@@ -51,6 +54,9 @@ interface CommunityDao {
     @Query("SELECT * FROM comments WHERE postId = :postId ORDER BY createdAt ASC")
     suspend fun getComments(postId: Long): List<Comment>
 
+    @Query("SELECT * FROM comments ORDER BY id ASC")
+    suspend fun getAllComments(): List<Comment>
+
     @Query("SELECT * FROM comments WHERE id = :id")
     suspend fun getComment(id: Long): Comment?
 
@@ -59,6 +65,9 @@ interface CommunityDao {
 
     @Insert
     suspend fun insertComment(comment: Comment): Long
+
+    @Update
+    suspend fun updateComment(comment: Comment)
 
     @Delete
     suspend fun deleteComment(comment: Comment)
@@ -77,6 +86,9 @@ interface CommunityDao {
 
     @Query("DELETE FROM post_images WHERE postId = :postId")
     suspend fun deleteImages(postId: Long)
+
+    @Query("DELETE FROM posts WHERE authorUserId LIKE 'seed-%'")
+    suspend fun deleteDemoPosts()
 
     @Query("DELETE FROM posts")
     suspend fun deleteAllPosts()

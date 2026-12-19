@@ -25,6 +25,10 @@ internal class FakeAdoptionDao : AdoptionDao() {
     override suspend fun getListing(id: Long): AdoptionListing? =
         listings.value.firstOrNull { it.id == id }
 
+    override suspend fun getAllListings(): List<AdoptionListing> = listings.value
+
+    override suspend fun getAllApplications(): List<AdoptionApplication> = applications.value
+
     override suspend fun insertListing(listing: AdoptionListing): Long {
         val id = nextListingId++
         listings.value = listings.value + listing.copy(id = id)
@@ -80,6 +84,10 @@ internal class FakeAdoptionDao : AdoptionDao() {
 
     override suspend fun deleteAllApplications() {
         applications.value = emptyList()
+    }
+
+    override suspend fun deleteDemoListings() {
+        listings.value = listings.value.filterNot { it.creatorUserId.startsWith("seed-") }
     }
 
     override suspend fun deleteAllListings() {
@@ -157,6 +165,10 @@ internal class FakeLostFoundDao : LostFoundDao {
     override suspend fun getReport(id: Long): LostFoundReport? =
         reports.value.firstOrNull { it.id == id }
 
+    override suspend fun getAllReports(): List<LostFoundReport> = reports.value
+
+    override suspend fun getAllSightings(): List<LostFoundSighting> = sightings.value
+
     override suspend fun insertReport(report: LostFoundReport): Long {
         val id = nextReportId++
         reports.value = reports.value + report.copy(id = id)
@@ -209,6 +221,10 @@ internal class FakeLostFoundDao : LostFoundDao {
 
     override suspend fun deleteAllSightings() {
         sightings.value = emptyList()
+    }
+
+    override suspend fun deleteDemoReports() {
+        reports.value = reports.value.filterNot { it.creatorUserId.startsWith("seed-") }
     }
 
     override suspend fun deleteAllReports() {

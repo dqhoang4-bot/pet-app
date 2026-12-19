@@ -165,6 +165,12 @@ class FakeMeetupDao : MeetupDao {
 
     override suspend fun getMeetup(id: Long): Meetup? = meetups[id]
 
+    override suspend fun getAllMeetups(): List<Meetup> = meetups.values.toList()
+
+    override suspend fun getAllInterests(): List<MeetupInterest> = interests.values.toList()
+
+    override suspend fun getAllRequests(): List<MeetupRequest> = requests.values.toList()
+
     override suspend fun insertMeetup(meetup: Meetup): Long {
         val id = if (meetup.id != 0L) meetup.id else nextMeetupId++
         meetups[id] = meetup.copy(id = id)
@@ -220,6 +226,10 @@ class FakeMeetupDao : MeetupDao {
         return id
     }
 
+    override suspend fun updateRequest(request: MeetupRequest) {
+        requests[request.id] = request
+    }
+
     override suspend fun updateRequestStatus(id: Long, status: String, respondedAt: Long?) {
         val request = requests[id] ?: return
         requests[id] = request.copy(status = status, respondedAt = respondedAt)
@@ -242,6 +252,10 @@ class FakeMeetupDao : MeetupDao {
         requests.clear()
     }
 
+    override suspend fun deleteDemoMeetups() {
+        meetups.values.filter { it.ownerId.startsWith("seed-") }.forEach { meetups.remove(it.id) }
+    }
+
     override suspend fun deleteAllMeetups() {
         meetups.clear()
     }
@@ -249,8 +263,24 @@ class FakeMeetupDao : MeetupDao {
     override fun observeInterests(meetupId: Long): Flow<List<MeetupInterest>> =
         flowOf(interests.values.filter { it.meetupId == meetupId }.sortedBy { it.createdAt })
 
+    override fun observeInterestDetails(
+        meetupId: Long
+    ): Flow<List<com.pethealth.passport.data.local.model.MeetupInterestWithPet>> =
+        flowOf(
+            interests.values.filter { it.meetupId == meetupId }.sortedBy { it.createdAt }
+                .map { com.pethealth.passport.data.local.model.MeetupInterestWithPet(it) }
+        )
+
     override fun observeInterestsForUser(userId: String): Flow<List<MeetupInterest>> =
         flowOf(interests.values.filter { it.userId == userId }.sortedByDescending { it.createdAt })
+
+    override fun observeInterestDetailsForUser(
+        userId: String
+    ): Flow<List<com.pethealth.passport.data.local.model.MeetupInterestWithPet>> =
+        flowOf(
+            interests.values.filter { it.userId == userId }.sortedByDescending { it.createdAt }
+                .map { com.pethealth.passport.data.local.model.MeetupInterestWithPet(it) }
+        )
 
     override suspend fun getInterest(meetupId: Long, userId: String): MeetupInterest? =
         interests.values.firstOrNull { it.meetupId == meetupId && it.userId == userId }

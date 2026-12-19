@@ -1,0 +1,32 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwnerPath(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+    function validImage() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Only social-facing images are planned here; private health/journey images stay local.
+    match /users/{userId}/images/{imageId} {
+      allow read: if signedIn();
+      allow create, update: if isOwnerPath(userId) && validImage();
+      allow delete: if isOwnerPath(userId);
+    }
+
+    match /users/{userId}/stories/{imageId} {
+      allow read: if signedIn();
+      allow create, update: if isOwnerPath(userId) && validImage();
+      allow delete: if isOwnerPath(userId);
+    }
+
+    match /users/{userId}/{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

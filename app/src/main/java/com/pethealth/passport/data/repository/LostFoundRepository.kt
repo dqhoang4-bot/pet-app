@@ -8,6 +8,7 @@ import com.pethealth.passport.data.local.entity.LostFoundReport
 import com.pethealth.passport.data.local.entity.LostFoundSighting
 import com.pethealth.passport.util.ImageStorage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class LostFoundRepository(
     private val dao: LostFoundDao,
@@ -20,6 +21,11 @@ class LostFoundRepository(
 ) {
     fun observeReports(kind: String? = null): Flow<List<LostFoundReport>> =
         dao.observeReports(kind)
+
+    fun observeMyReports(): Flow<List<LostFoundReport>> = dao.observeReports().map { items ->
+        val userId = requireLocalUserId()
+        items.filter { it.creatorUserId == userId }
+    }
 
     fun observeReport(id: Long): Flow<LostFoundReport?> = dao.observeReport(id)
 

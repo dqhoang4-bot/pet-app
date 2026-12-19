@@ -13,6 +13,9 @@ interface ImageReferenceDao {
             "(SELECT COUNT(*) FROM post_images WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
             "(SELECT COUNT(*) FROM meetup_images WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
             "(SELECT COUNT(*) FROM memory_images WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
+            "(SELECT COUNT(*) FROM pet_stories WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
+            "(SELECT COUNT(*) FROM quick_statuses WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
+            "(SELECT COUNT(*) FROM pet_profiles WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
             "(SELECT COUNT(*) FROM adoption_listings WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
             "(SELECT COUNT(*) FROM lost_found_reports WHERE imageUri IN (:normalizedUri, :prefixedUri)) + " +
             "(SELECT COUNT(*) FROM lost_found_sightings WHERE imageUri IN (:normalizedUri, :prefixedUri))"

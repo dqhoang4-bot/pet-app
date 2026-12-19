@@ -4,7 +4,8 @@ import com.pethealth.passport.data.repository.LostFoundRepository
 import com.pethealth.passport.di.AppContainer
 
 object LostFoundViewModels {
-    fun list(container: AppContainer) = LostFoundListViewModel(repository(container))
+    fun list(container: AppContainer, myReports: Boolean = false) =
+        LostFoundListViewModel(repository(container), myReports)
 
     fun edit(container: AppContainer, reportId: Long) =
         LostFoundEditViewModel(repository(container), container.petRepository, reportId)

@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pethealth.passport.data.local.model.MeetupSummary
 import com.pethealth.passport.databinding.ItemMeetupBinding
+import com.pethealth.passport.ui.common.eventTypeLabel
 import com.pethealth.passport.ui.common.meetupActivityLabel
 import com.pethealth.passport.ui.common.meetupStatusColors
 import com.pethealth.passport.ui.common.meetupStatusLabel
@@ -34,6 +35,7 @@ class MeetupAdapter(
             txtStatus.backgroundTintList = ColorStateList.valueOf(bg)
             txtStatus.setTextColor(fg)
             txtMeta.text = listOf(
+                eventTypeLabel(context, meetup.eventType),
                 meetupActivityLabel(context, meetup.activity),
                 item.hostPetName,
                 item.hostSpecies.label(context)

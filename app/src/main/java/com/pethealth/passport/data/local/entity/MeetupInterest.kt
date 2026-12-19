@@ -26,7 +26,8 @@ data class MeetupInterest(
     val userId: String,
     val status: String = STATUS_ATTENDING,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = createdAt
+    val updatedAt: Long = createdAt,
+    val petId: Long? = null
 ) {
     companion object {
         const val STATUS_INTERESTED = "interested"

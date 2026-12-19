@@ -11,8 +11,13 @@ import com.pethealth.passport.ui.common.relativeTime
 import com.pethealth.passport.ui.common.visible
 
 class CommentAdapter(
-    private val onReply: (Comment) -> Unit = {}
+    private val onReply: (Comment) -> Unit = {},
+    private val onLikeComment: (Comment) -> Unit = {},
+    private val onOpenAuthor: (Comment) -> Unit = {}
 ) : ListAdapter<Comment, CommentAdapter.VH>(DIFF) {
+
+    private var counts: Map<Long, Int> = emptyMap()
+    private var reactedIds: Set<Long> = emptySet()
 
     inner class VH(val binding: ItemCommentBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -30,11 +35,29 @@ class CommentAdapter(
             }
             root.setPadding(indent, root.paddingTop, 0, root.paddingBottom)
             txtAuthor.text = comment.authorName
+            txtAuthor.setOnClickListener { onOpenAuthor(comment) }
             txtMeta.text = relativeTime(context, comment.createdAt)
             txtContent.text = comment.content
             btnReply.visible(comment.parentId == null)
             btnReply.setOnClickListener { onReply(comment) }
+            val liked = comment.id in reactedIds
+            val count = counts[comment.id] ?: 0
+            btnLikeComment.text = context.getString(
+                com.pethealth.passport.R.string.community_likes,
+                count
+            )
+            btnLikeComment.setIconResource(
+                if (liked) com.pethealth.passport.R.drawable.ic_favorite
+                else com.pethealth.passport.R.drawable.ic_favorite_border
+            )
+            btnLikeComment.setOnClickListener { onLikeComment(comment) }
         }
+    }
+
+    fun submitReactions(counts: Map<Long, Int>, reactedIds: Set<Long>) {
+        this.counts = counts
+        this.reactedIds = reactedIds
+        notifyItemRangeChanged(0, itemCount)
     }
 
     companion object {

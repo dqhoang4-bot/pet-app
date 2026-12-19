@@ -18,6 +18,9 @@ interface BookmarkDao {
     @Query("SELECT * FROM bookmarks WHERE postId = :postId AND userId = :userId LIMIT 1")
     suspend fun getBookmark(postId: Long, userId: String): Bookmark?
 
+    @Query("SELECT * FROM bookmarks ORDER BY id ASC")
+    suspend fun getAllBookmarks(): List<Bookmark>
+
     @Insert
     suspend fun insertBookmark(bookmark: Bookmark): Long
 

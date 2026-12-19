@@ -189,6 +189,32 @@ class FeedRepositoryTest {
     }
 
     @Test
+    fun communityTypes_excludeMeetupCards() = runBlocking {
+        val fixture = Fixture()
+        val petId = fixture.seedPet()
+        fixture.communityRepository.createPost("Post", "dog", "Milo", emptyList())
+        fixture.meetupRepository.createMeetup(
+            hostPetId = petId,
+            title = "Walk",
+            description = "",
+            placeName = "Park",
+            latitude = null,
+            longitude = null,
+            startAt = 5_000L,
+            endAt = null,
+            maxParticipants = null
+        ).getOrThrow()
+
+        val communityFeed = fixture.feedRepository
+            .observeFeed(FeedRepository.COMMUNITY_TYPES)
+            .first()
+        assertEquals(1, communityFeed.size)
+        assertEquals(FeedItem.TYPE_POST, communityFeed.first().type)
+        // Full feed can still resolve the legacy meetup entry.
+        assertEquals(2, fixture.feedRepository.observeFeed().first().size)
+    }
+
+    @Test
     fun feed_excludesOrphanFeedItemsAndPrivatePostsOfOtherUsers() = runBlocking {
         val fixture = Fixture()
         fixture.feedDao.insertIgnore(

@@ -22,6 +22,8 @@ data class Reaction(
     companion object {
         const val TARGET_POST = "POST"
         const val TARGET_COMMENT = "COMMENT"
+        const val TARGET_STORY = "STORY"
+        const val TARGET_QUICK_STATUS = "QUICK_STATUS"
         const val TYPE_LIKE = "like"
     }
 }

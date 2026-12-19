@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pethealth.passport.data.local.entity.Comment
 import com.pethealth.passport.data.local.entity.Post
 import com.pethealth.passport.data.local.entity.PostImage
+import com.pethealth.passport.data.local.entity.Reaction
 import com.pethealth.passport.data.repository.CommunityRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,8 +17,8 @@ data class PostDetailUiState(
     val images: List<PostImage> = emptyList(),
     val comments: List<Comment> = emptyList(),
     val bookmarked: Boolean = false,
-    val currentUserId: String = "",
-    val ownerName: String = ""
+    val commentReactionCounts: Map<Long, Int> = emptyMap(),
+    val reactedCommentIds: Set<Long> = emptySet()
 )
 
 class PostDetailViewModel(
@@ -29,13 +30,16 @@ class PostDetailViewModel(
         communityRepository.post(postId),
         communityRepository.postImages(postId),
         communityRepository.comments(postId),
-        communityRepository.bookmarkedPostIds
-    ) { post, images, comments, bookmarks ->
+        communityRepository.bookmarkedPostIds,
+        communityRepository.commentReactionSummary
+    ) { post, images, comments, bookmarks, commentReactions ->
         PostDetailUiState(
             post = post,
             images = images,
             comments = flattenReplies(comments),
-            bookmarked = postId in bookmarks
+            bookmarked = postId in bookmarks,
+            commentReactionCounts = commentReactions.counts,
+            reactedCommentIds = commentReactions.reactedIds
         )
     }.stateIn(
         viewModelScope,
@@ -44,11 +48,14 @@ class PostDetailViewModel(
     )
 
     suspend fun toggleLike() = communityRepository.toggleReaction(
-        com.pethealth.passport.data.local.entity.Reaction.TARGET_POST,
+        Reaction.TARGET_POST,
         postId
     )
 
     suspend fun toggleBookmark(): Boolean = communityRepository.toggleBookmark(postId)
+
+    suspend fun toggleCommentReaction(commentId: Long): Boolean =
+        communityRepository.toggleCommentReaction(commentId)
 
     suspend fun addComment(content: String, parentId: Long? = null): Long =
         communityRepository.addComment(postId, content, parentId)

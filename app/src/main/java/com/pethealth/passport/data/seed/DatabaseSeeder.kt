@@ -8,7 +8,10 @@ import com.pethealth.passport.data.local.entity.LostFoundReport
 import com.pethealth.passport.data.local.entity.MedicalRecord
 import com.pethealth.passport.data.local.entity.Meetup
 import com.pethealth.passport.data.local.entity.Pet
+import com.pethealth.passport.data.local.entity.PetProfile
+import com.pethealth.passport.data.local.entity.PetStory
 import com.pethealth.passport.data.local.entity.Post
+import com.pethealth.passport.data.local.entity.QuickStatus
 import com.pethealth.passport.data.local.entity.Vaccination
 import com.pethealth.passport.data.local.entity.WeightEntry
 import androidx.room.withTransaction
@@ -33,6 +36,10 @@ class DatabaseSeeder(
             database.bookmarkDao().deleteAllBookmarks()
             database.feedDao().deleteAll()
             database.notificationDao().deleteAll()
+            database.quickStatusDao().deleteAll()
+            database.petProfileDao().deleteAll()
+            database.followDao().deleteAll()
+            database.storyDao().deleteAll()
             communityDao.deleteAllComments()
             communityDao.deleteAllPostImages()
             communityDao.deleteAllPosts()
@@ -222,9 +229,41 @@ class DatabaseSeeder(
             )
         }
 
+        seedDemoContent(now, miloId, lunaId, communityDao)
+    }
+
+    suspend fun resetDemoData() {
+        database.withTransaction {
+            database.followDao().deleteDemoFollows()
+            database.storyDao().deleteDemoStories()
+            database.meetupDao().deleteDemoMeetups()
+            database.adoptionDao().deleteDemoListings()
+            database.lostFoundDao().deleteDemoReports()
+            database.communityDao().deleteDemoPosts()
+            database.quickStatusDao().deleteDemoStatuses()
+            database.petProfileDao().deleteDemoProfiles()
+            database.reactionDao().deleteDemoAndOrphanReactions()
+            database.feedDao().cleanupOrphans()
+        }
+        val pets = database.petDao().getAll()
+        seedDemoContent(
+            System.currentTimeMillis(),
+            pets.getOrNull(0)?.id,
+            pets.getOrNull(1)?.id,
+            database.communityDao()
+        )
+    }
+
+    private suspend fun seedDemoContent(
+        now: Long,
+        miloId: Long?,
+        lunaId: Long?,
+        communityDao: com.pethealth.passport.data.local.dao.CommunityDao
+    ) {
         val post1 = communityDao.insertPost(
             Post(
                 authorName = "Nguyễn Minh Anh",
+                authorUserId = "seed-minhanh",
                 petName = "Milo",
                 speciesTag = "dog",
                 content = "Milo nhà mình vừa hoàn thành mũi vaccine dại hằng năm. Bé ngoan cực kỳ, chỉ run một chút rồi thôi 🐶 Các bạn nhớ kiểm tra lịch tiêm trong app nhé!",
@@ -253,6 +292,7 @@ class DatabaseSeeder(
         val post2 = communityDao.insertPost(
             Post(
                 authorName = "Trần Bảo",
+                authorUserId = "seed-tranbao",
                 petName = "Bông",
                 speciesTag = "cat",
                 content = "Mèo nhà mình 3 tháng nay cứ đi tiểu nhiều lần mà chỉ ra vài giọt. Đi khám thì bác sĩ nói viêm đường tiết niệu. Mọi người cho mèo uống đủ nước và giữ khay cát sạch nhé, đừng chủ quan!",
@@ -273,6 +313,7 @@ class DatabaseSeeder(
         val post3 = communityDao.insertPost(
             Post(
                 authorName = "Lê Thu Hà",
+                authorUserId = "seed-lethuha",
                 petName = "Bác sĩ thú y",
                 speciesTag = "other",
                 content = "Nhắc nhẹ mùa nắng: không để thú cưng trong xe hơi dù chỉ 10 phút. Nhiệt độ trong xe có thể tăng gấp đôi rất nhanh. Hãy mang theo nước và bát uống cho bé.",
@@ -285,6 +326,7 @@ class DatabaseSeeder(
         val post4 = communityDao.insertPost(
             Post(
                 authorName = "Phạm Gia Hân",
+                authorUserId = "seed-giahan",
                 petName = "Cún",
                 speciesTag = "dog",
                 content = "Lần đầu dùng app, thích nhất là biểu đồ cân nặng. Trước giờ mình toàn ghi ra giấy rồi quên 😂 Giờ nhìn biểu đồ thấy Cún tăng cân đều quá.",
@@ -297,6 +339,7 @@ class DatabaseSeeder(
         val post5 = communityDao.insertPost(
             Post(
                 authorName = "Hoàng Yến",
+                authorUserId = "seed-hoangyen",
                 petName = "Bông",
                 speciesTag = "cat",
                 content = "Mẹo nhỏ cho mèo lười uống nước: đặt thêm 2-3 bát nước ở các góc nhà và đổi nước mỗi sáng. Bông nhà mình từ hôm đó tự đi uống đều hơn hẳn 🐱",
@@ -309,6 +352,7 @@ class DatabaseSeeder(
         val post6 = communityDao.insertPost(
             Post(
                 authorName = "Nguyễn Tuấn",
+                authorUserId = "seed-tuan",
                 petName = "Vẹt Xanh",
                 speciesTag = "bird",
                 content = "Vẹt nhà mình mới học được câu chào buổi sáng. Cả nhà cười nghiêng ngả! Có ai nuôi vẹt chia sẻ kinh nghiệm dạy nói thêm với 🦜",
@@ -329,6 +373,7 @@ class DatabaseSeeder(
         val post7 = communityDao.insertPost(
             Post(
                 authorName = "Đỗ Minh",
+                authorUserId = "seed-dominh",
                 petName = "Sẻ Nhỏ",
                 speciesTag = "bird",
                 content = "Nhắc mọi người: không nên cho chim ăn bơ, sô-cô-la hay thức ăn nhiều muối nhé. Mình vừa đọc được bài viết rất bổ ích trong app.",
@@ -341,6 +386,7 @@ class DatabaseSeeder(
         val post8 = communityDao.insertPost(
             Post(
                 authorName = "Linh Trần",
+                authorUserId = "seed-linhtran",
                 petName = "Mochi",
                 speciesTag = "rabbit",
                 content = "Mochi nhà mình thích gặm cà rốt và rau xanh mỗi sáng. Nhưng nhớ cho ăn cỏ khô là chính, rau chỉ là món phụ thôi nhé các bạn 🐰",
@@ -353,6 +399,7 @@ class DatabaseSeeder(
         val post9 = communityDao.insertPost(
             Post(
                 authorName = "Trần Quốc Bảo",
+                authorUserId = "seed-quocbao",
                 petName = "Thỏ Trắng",
                 speciesTag = "rabbit",
                 content = "Chuồng thỏ cần thoáng và khô ráo. Mình dọn chuồng 2 lần/ngày thấy bé khỏe hẳn, lông cũng mượt hơn.",
@@ -365,6 +412,7 @@ class DatabaseSeeder(
         val post10 = communityDao.insertPost(
             Post(
                 authorName = "Lê Thu Hà",
+                authorUserId = "seed-lethuha",
                 petName = "Bác sĩ thú y",
                 speciesTag = "other",
                 content = "Mẹo vệ sinh chuồng nuôi thú nhỏ: thay đệm lót định kỳ, rửa bát ăn mỗi ngày và tránh dùng chất tẩy mạnh gần chỗ bé nằm. Sức khỏe đường hô hấp rất quan trọng!",
@@ -389,14 +437,353 @@ class DatabaseSeeder(
 
         seedMeetups(now, miloId, lunaId, feedDao)
         seedAdoptionAndLostFound(now, feedDao)
+        seedCommunityExtras(now, feedDao)
+    }
+
+    private suspend fun seedCommunityExtras(
+        now: Long,
+        feedDao: com.pethealth.passport.data.local.dao.FeedDao
+    ) {
+        val communityDao = database.communityDao()
+        val profileDao = database.petProfileDao()
+        val localUserId = settings.localUserId
+        if (profileDao.findByOwnerAndName(localUserId, "Milo") == null) {
+            profileDao.insert(
+                PetProfile(
+                    ownerUserId = localUserId,
+                    ownerName = settings.ownerName,
+                    petName = "Milo",
+                    species = "dog",
+                    breed = "Golden Retriever",
+                    bio = "Bé cưng nhà bạn.",
+                    createdAt = now - 12 * 60 * 60 * 1000
+                )
+            )
+        }
+        if (profileDao.findByOwnerAndName(localUserId, "Luna") == null) {
+            profileDao.insert(
+                PetProfile(
+                    ownerUserId = localUserId,
+                    ownerName = settings.ownerName,
+                    petName = "Luna",
+                    species = "cat",
+                    breed = "British Shorthair",
+                    bio = "Bé mèo nhà bạn.",
+                    createdAt = now - 11 * 60 * 60 * 1000
+                )
+            )
+        }
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-minhanh",
+                ownerName = "Nguyễn Minh Anh",
+                petName = "Milo",
+                species = "dog",
+                breed = "Golden Retriever",
+                bio = "Milo thích chơi bóng và đi dạo mỗi sáng.",
+                createdAt = now - 10 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-tranbao",
+                ownerName = "Trần Bảo",
+                petName = "Bông",
+                species = "cat",
+                breed = "Mèo ta",
+                bio = "Bông mê khay cát sạch và thức ăn ướt.",
+                createdAt = now - 9 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-lethuha",
+                ownerName = "Lê Thu Hà",
+                petName = "Bác sĩ thú y",
+                species = "other",
+                breed = "Chia sẻ kinh nghiệm",
+                bio = "Yêu động vật, chia sẻ kinh nghiệm chăm sóc thú cưng.",
+                createdAt = now - 8 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-giahan",
+                ownerName = "Phạm Gia Hân",
+                petName = "Cún",
+                species = "dog",
+                breed = "Poodle",
+                bio = "Cún thích tắm nắng buổi chiều.",
+                createdAt = now - 7 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-tuan",
+                ownerName = "Nguyễn Tuấn",
+                petName = "Vẹt Xanh",
+                species = "bird",
+                breed = "Vẹt",
+                bio = "Vẹt Xanh hay chào buổi sáng.",
+                createdAt = now - 6 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-linhtran",
+                ownerName = "Linh Trần",
+                petName = "Mochi",
+                species = "rabbit",
+                breed = "Thỏ New Zealand",
+                bio = "Mochi thích rau xanh và cỏ khô.",
+                createdAt = now - 5 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-community",
+                ownerName = "Trạm cứu hộ Paw",
+                petName = "Cộng đồng paw",
+                species = "other",
+                breed = "",
+                bio = "Cập nhật tin nhận nuôi, thất lạc và tìm thấy.",
+                createdAt = now - 4 * 60 * 60 * 1000
+            )
+        )
+
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-hoangyen",
+                ownerName = "Hoàng Yến",
+                petName = "Mít",
+                species = "cat",
+                breed = "Mèo anh lông ngắn",
+                bio = "Mít lười uống nước nên nhà mình đặt 3 bát nước khắp nhà.",
+                createdAt = now - 13 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-dominh",
+                ownerName = "Đỗ Minh",
+                petName = "Sẻ Nhỏ",
+                species = "bird",
+                breed = "Chim sẻ",
+                bio = "Sẻ Nhỏ thích hót mỗi sáng và ăn hạt kê.",
+                createdAt = now - 14 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-quocbao",
+                ownerName = "Trần Quốc Bảo",
+                petName = "Thỏ Trắng",
+                species = "rabbit",
+                breed = "Thỏ New Zealand",
+                bio = "Thỏ Trắng mê cỏ khô và dọn chuồng sạch sẽ.",
+                createdAt = now - 15 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-maianh",
+                ownerName = "Mai Anh",
+                petName = "Bơ",
+                species = "dog",
+                breed = "Poodle",
+                bio = "Bơ thích đi dạo buổi tối và học trò mới mỗi tuần.",
+                createdAt = now - 16 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-khoa",
+                ownerName = "Minh Khoa",
+                petName = "Sushi",
+                species = "cat",
+                breed = "Scottish Fold",
+                bio = "Sushi hay ngồi cửa sổ ngắm mưa và thích được vuốt cằm.",
+                createdAt = now - 17 * 60 * 60 * 1000
+            )
+        )
+        profileDao.insert(
+            PetProfile(
+                ownerUserId = "seed-thutrang",
+                ownerName = "Thu Trang",
+                petName = "Đậu",
+                species = "rabbit",
+                breed = "Thỏ Hà Lan",
+                bio = "Đậu nhỏ con nhưng rất dạn người.",
+                createdAt = now - 18 * 60 * 60 * 1000
+            )
+        )
+
+        // Extra posts for richer Following Feed testing.
+        val extraPosts = listOf(
+            Triple(
+                Triple("seed-maianh", "Mai Anh", "Bơ"),
+                "dog",
+                "Bơ vừa học được lệnh 'ngồi yên' sau 3 ngày luyện tập. Chụp ảnh khoe cả nhà cùng vui 🐩"
+            ) to (now - 3 * 60 * 60 * 1000),
+            Triple(
+                Triple("seed-khoa", "Minh Khoa", "Sushi"),
+                "cat",
+                "Sushi hôm nay tự leo lên kệ tủ lần đầu tiên. Bé nhìn ngơ ngác cực kỳ 🐱"
+            ) to (now - 10 * 60 * 60 * 1000),
+            Triple(
+                Triple("seed-thutrang", "Thu Trang", "Đậu"),
+                "rabbit",
+                "Đậu vừa được thả ra vườn chơi, chạy nhảy vui quá trời 🐰"
+            ) to (now - 15 * 60 * 60 * 1000),
+            Triple(
+                Triple("seed-hoangyen", "Hoàng Yến", "Mít"),
+                "cat",
+                "Mít đã chịu uống nước đều mỗi ngày sau khi đổi sang bát sứ rộng miệng."
+            ) to (now - 22 * 60 * 60 * 1000),
+            Triple(
+                Triple("seed-dominh", "Đỗ Minh", "Sẻ Nhỏ"),
+                "bird",
+                "Sẻ Nhỏ sáng nay hót líu lo cả tiếng đồng hồ, cả nhà thức dậy sớm luôn 🐦"
+            ) to (now - 28 * 60 * 60 * 1000),
+            Triple(
+                Triple("seed-quocbao", "Trần Quốc Bảo", "Thỏ Trắng"),
+                "rabbit",
+                "Mẹo chọn cỏ khô cho thỏ: chọn loại xanh, mùi thơm, không bị ẩm mốc."
+            ) to (now - 40 * 60 * 60 * 1000)
+        )
+        extraPosts.forEachIndexed { index, (postData, createdAt) ->
+            val userId = postData.first.first
+            val authorName = postData.first.second
+            val petName = postData.first.third
+            val speciesTag = postData.second
+            val content = postData.third
+            val postId = communityDao.insertPost(
+                Post(
+                    authorName = authorName,
+                    authorUserId = userId,
+                    petName = petName,
+                    speciesTag = speciesTag,
+                    content = content,
+                    createdAt = createdAt,
+                    likeCount = 8 + index * 3,
+                    commentCount = 0,
+                    visibility = Post.VISIBILITY_PUBLIC
+                )
+            )
+            feedDao.insertIgnore(
+                FeedItem(
+                    type = FeedItem.TYPE_POST,
+                    sourceId = postId,
+                    createdAt = createdAt
+                )
+            )
+        }
+
+        // Extra quick statuses for demo follows.
+        val extraStatuses = listOf(
+            Triple("seed-maianh", "Mai Anh", "Bơ") to Triple("dog", QuickStatus.KEY_EATING, "Đang ăn ngon"),
+            Triple("seed-khoa", "Minh Khoa", "Sushi") to Triple("cat", QuickStatus.KEY_SLEEPING, "Đang ngủ ngon"),
+            Triple("seed-thutrang", "Thu Trang", "Đậu") to Triple("rabbit", QuickStatus.KEY_PLAYING, "Đang chơi đùa")
+        )
+        extraStatuses.forEach { (author, statusData) ->
+            val (userId, authorName, petName) = author
+            val (speciesTag, statusKey, content) = statusData
+            val createdAt = now - 25 * 60 * 1000
+            val statusId = communityDao.insertPost(
+                Post(
+                    authorName = authorName,
+                    authorUserId = userId,
+                    petName = petName,
+                    speciesTag = speciesTag,
+                    content = content,
+                    createdAt = createdAt,
+                    contentType = Post.CONTENT_TYPE_QUICK_STATUS,
+                    statusKey = statusKey,
+                    visibility = Post.VISIBILITY_PUBLIC
+                )
+            )
+            feedDao.insertIgnore(
+                FeedItem(
+                    type = FeedItem.TYPE_POST,
+                    sourceId = statusId,
+                    createdAt = createdAt
+                )
+            )
+        }
+
+        val status1Id = communityDao.insertPost(
+            Post(
+                authorUserId = "seed-minhanh",
+                authorName = "Nguyễn Minh Anh",
+                petName = "Milo",
+                speciesTag = "dog",
+                content = "Đang dạo bộ ở công viên",
+                createdAt = now - 30 * 60 * 1000,
+                contentType = Post.CONTENT_TYPE_QUICK_STATUS,
+                statusKey = QuickStatus.KEY_WALKING,
+                visibility = Post.VISIBILITY_PUBLIC
+            )
+        )
+        val status2Id = communityDao.insertPost(
+            Post(
+                authorUserId = "seed-tranbao",
+                authorName = "Trần Bảo",
+                petName = "Bông",
+                speciesTag = "cat",
+                content = "Đang chơi đùa cùng Bông",
+                createdAt = now - 45 * 60 * 1000,
+                contentType = Post.CONTENT_TYPE_QUICK_STATUS,
+                statusKey = QuickStatus.KEY_PLAYING,
+                visibility = Post.VISIBILITY_PUBLIC
+            )
+        )
+        feedDao.insertIgnore(
+            FeedItem(
+                type = FeedItem.TYPE_POST,
+                sourceId = status1Id,
+                createdAt = now - 30 * 60 * 1000
+            )
+        )
+        feedDao.insertIgnore(
+            FeedItem(
+                type = FeedItem.TYPE_POST,
+                sourceId = status2Id,
+                createdAt = now - 45 * 60 * 1000
+            )
+        )
+
+        val storyDao = database.storyDao()
+        storyDao.insert(
+            PetStory(
+                authorUserId = "seed-giahan",
+                authorName = "Phạm Gia Hân",
+                petName = "Cún",
+                species = "dog",
+                caption = "Chiều mát quá!",
+                createdAt = now - 60 * 60 * 1000,
+                expiresAt = now + PetStory.DURATION_MS - 60 * 60 * 1000
+            )
+        )
+        storyDao.insert(
+            PetStory(
+                authorUserId = "seed-linhtran",
+                authorName = "Linh Trần",
+                petName = "Mochi",
+                species = "rabbit",
+                caption = "Ăn cỏ khô vui quá",
+                createdAt = now - 90 * 60 * 1000,
+                expiresAt = now + PetStory.DURATION_MS - 90 * 60 * 1000
+            )
+        )
     }
 
     private suspend fun seedMeetups(
         now: Long,
-        miloId: Long,
-        lunaId: Long,
+        miloId: Long?,
+        lunaId: Long?,
         feedDao: com.pethealth.passport.data.local.dao.FeedDao
     ) {
+        if (miloId == null || lunaId == null) return
         val meetupDao = database.meetupDao()
         val day = 24 * 60 * 60 * 1000L
         val meetup1Id = meetupDao.insertMeetup(
@@ -442,6 +829,54 @@ class DatabaseSeeder(
                 type = FeedItem.TYPE_MEETUP,
                 sourceId = meetup2Id,
                 createdAt = now - 5 * 60 * 60 * 1000
+            )
+        )
+
+        val meetup3Id = meetupDao.insertMeetup(
+            Meetup(
+                hostPetId = miloId,
+                ownerId = "seed-community",
+                title = "Workshop chăm sóc lông cho thú cưng",
+                description = "Hướng dẫn chải lông, tắm khô và kiểm tra da cho chó mèo tại nhà.",
+                activity = Meetup.ACTIVITY_SOCIALIZE,
+                placeName = "Trung tâm cộng đồng Quận 3",
+                startAt = now + 6 * day,
+                endAt = now + 6 * day + 3 * 60 * 60 * 1000,
+                maxParticipants = null,
+                status = Meetup.STATUS_OPEN,
+                createdAt = now - 7 * 60 * 60 * 1000,
+                eventType = Meetup.EVENT_TYPE_WORKSHOP
+            )
+        )
+        feedDao.insertIgnore(
+            FeedItem(
+                type = FeedItem.TYPE_MEETUP,
+                sourceId = meetup3Id,
+                createdAt = now - 7 * 60 * 60 * 1000
+            )
+        )
+
+        val meetup4Id = meetupDao.insertMeetup(
+            Meetup(
+                hostPetId = lunaId,
+                ownerId = "seed-community",
+                title = "Cuộc thi ảnh thú cưng mùa xuân",
+                description = "Cùng khoe ảnh đẹp nhất của các bé và bình chọn cho khoảnh khắc đáng yêu.",
+                activity = Meetup.ACTIVITY_PLAY,
+                placeName = "Công viên Tao Đàn",
+                startAt = now + 8 * day,
+                endAt = null,
+                maxParticipants = null,
+                status = Meetup.STATUS_OPEN,
+                createdAt = now - 9 * 60 * 60 * 1000,
+                eventType = Meetup.EVENT_TYPE_COMPETITION
+            )
+        )
+        feedDao.insertIgnore(
+            FeedItem(
+                type = FeedItem.TYPE_MEETUP,
+                sourceId = meetup4Id,
+                createdAt = now - 9 * 60 * 60 * 1000
             )
         )
     }

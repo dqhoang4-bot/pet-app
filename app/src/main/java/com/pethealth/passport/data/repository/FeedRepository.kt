@@ -17,6 +17,17 @@ class FeedRepository(
     private val lostFoundRepository: LostFoundRepository,
     private val currentUserId: () -> String
 ) {
+    companion object {
+        val COMMUNITY_TYPES: Set<String> = setOf(
+            FeedItem.TYPE_POST,
+            FeedItem.TYPE_ADOPTION,
+            FeedItem.TYPE_LOST,
+            FeedItem.TYPE_FOUND
+        )
+
+        val GENERAL_TYPES: Set<String> = setOf(FeedItem.TYPE_POST)
+    }
+
     fun observeFeed(types: Set<String>? = null): Flow<List<FeedEntry>> {
         val postData = combine(
             communityRepository.posts,
@@ -29,8 +40,8 @@ class FeedRepository(
             meetupRepository.meetups(),
             adoptionRepository.listings,
             lostFoundRepository.observeReports()
-        ) { items, postBundle, meetups, listings, reports ->
-            val (posts, allImages) = postBundle
+        ) { items, data, meetups, listings, reports ->
+            val (posts, allImages) = data
             val postMap = posts.associateBy { it.id }
             val imagesByPost = allImages.groupBy { it.postId }
             val meetupMap = meetups.associateBy { it.id }
@@ -77,6 +88,18 @@ class FeedRepository(
                     createdAt = post.createdAt,
                     post = post,
                     postImages = imagesByPost[item.sourceId].orEmpty()
+                )
+            }
+            FeedItem.TYPE_QUICK_STATUS -> {
+                // Legacy index row from DB < 13; status content now lives in posts.
+                val post = posts.values.firstOrNull { it.legacyStatusId == item.sourceId }
+                    ?: return null
+                FeedEntry(
+                    type = FeedItem.TYPE_POST,
+                    sourceId = post.id,
+                    createdAt = post.createdAt,
+                    post = post,
+                    postImages = imagesByPost[post.id].orEmpty()
                 )
             }
             FeedItem.TYPE_MEETUP -> {

@@ -178,7 +178,373 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate4To9_preservesDataAndBackfillsFeedAndImages() {
+    fun migrate12To13_unifiesQuickStatusIntoPostsAndRebuildsFollows() {
+        createLegacyDatabase(version = 12) { db ->
+            BASE_V1_SQL.forEach(db::execSQL)
+            AppDatabase.MIGRATION_1_2.migrate(db)
+            AppDatabase.MIGRATION_2_3.migrate(db)
+            AppDatabase.MIGRATION_3_4.migrate(db)
+            AppDatabase.MIGRATION_4_5.migrate(db)
+            AppDatabase.MIGRATION_5_6.migrate(db)
+            AppDatabase.MIGRATION_6_7.migrate(db)
+            AppDatabase.MIGRATION_7_8.migrate(db)
+            AppDatabase.MIGRATION_8_9.migrate(db)
+            AppDatabase.MIGRATION_9_10.migrate(db)
+            AppDatabase.MIGRATION_10_11.migrate(db)
+            AppDatabase.MIGRATION_11_12.migrate(db)
+        }
+        val db = openRawDatabase(12)
+        try {
+            db.execSQL(
+                "INSERT INTO pets (id, name, species, breed, gender, birthDate, weightKg, " +
+                    "color, microchip, ownerName, ownerPhone, photoUri, notes, createdAt) " +
+                    "VALUES (1, 'Milo', 'dog', 'Golden', 'male', 0, 12.5, 'Gold', 'chip', " +
+                    "'Owner', 'phone', NULL, 'note', 1000)"
+            )
+            db.execSQL(
+                "INSERT INTO posts (id, authorName, authorUserId, petName, speciesTag, content, " +
+                    "imageUri, createdAt, likeCount, likedByMe, commentCount, pendingSync, " +
+                    "visibility) VALUES (1, 'Owner', 'seed-a', 'Milo', 'dog', 'Normal post', " +
+                    "NULL, 1500, 0, 0, 0, 0, 'public')"
+            )
+            db.execSQL(
+                "INSERT INTO quick_statuses (id, authorUserId, authorName, petId, petName, " +
+                    "species, statusKey, content, createdAt, imageUri) VALUES " +
+                    "(5, 'seed-b', 'B', 1, 'Milo', 'dog', 'walking', 'Walking now', 2000, 'stored/s.jpg')"
+            )
+            db.execSQL(
+                "INSERT INTO feed_items (type, sourceId, createdAt, updatedAt) " +
+                    "VALUES ('QUICK_STATUS', 5, 2000, 2000)"
+            )
+            db.execSQL(
+                "INSERT INTO reactions (targetType, targetId, userId, type, createdAt) " +
+                    "VALUES ('QUICK_STATUS', 5, 'user-1', 'like', 2500)"
+            )
+            db.execSQL(
+                "INSERT INTO follows (id, followerUserId, followeeUserId, createdAt) " +
+                    "VALUES (1, 'user-1', 'seed-a', 3000)"
+            )
+        } finally {
+            db.close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            13,
+            true,
+            AppDatabase.MIGRATION_12_13
+        )
+        try {
+            // Legacy quick_statuses table preserved.
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM quick_statuses").use { it.singleInt() })
+            // Existing normal post preserved + quick status copied into posts.
+            assertEquals(2, migrated.query("SELECT COUNT(*) FROM posts").use { it.singleInt() })
+            val newPostId: Long
+            migrated.query(
+                "SELECT id, content, imageUri, statusKey, authorUserId, legacyStatusId " +
+                    "FROM posts WHERE contentType = 'quick_status'"
+            ).use {
+                assertTrue(it.moveToFirst())
+                newPostId = it.getLong(0)
+                assertEquals("Walking now", it.getString(1))
+                assertEquals("stored/s.jpg", it.getString(2))
+                assertEquals("walking", it.getString(3))
+                assertEquals("seed-b", it.getString(4))
+                assertEquals(5L, it.getLong(5))
+            }
+            migrated.query(
+                "SELECT type, sourceId FROM feed_items"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("POST", it.getString(0))
+                assertEquals(newPostId, it.getLong(1))
+            }
+            migrated.query(
+                "SELECT targetType, targetId, userId FROM reactions"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("POST", it.getString(0))
+                assertEquals(newPostId, it.getLong(1))
+                assertEquals("user-1", it.getString(2))
+            }
+            migrated.query(
+                "SELECT followerUserId, targetType, targetId, ownerUserId FROM follows WHERE id = 1"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("user-1", it.getString(0))
+                assertEquals("OWNER", it.getString(1))
+                assertEquals("seed-a", it.getString(2))
+                assertEquals("seed-a", it.getString(3))
+            }
+            assertTrue(
+                hasIndex(
+                    migrated,
+                    "follows",
+                    "index_follows_followerUserId_targetType_targetId",
+                    unique = true
+                )
+            )
+            assertThrows(SQLiteException::class.java) {
+                migrated.execSQL(
+                    "INSERT INTO follows (followerUserId, targetType, targetId, ownerUserId, createdAt) " +
+                        "VALUES ('user-1', 'OWNER', 'seed-a', 'seed-a', 4000)"
+                )
+            }
+        } finally {
+            migrated.close()
+        }
+    }
+
+    @Test
+    fun migrate11To12_addsOptionalImageAndPetColumnsPreservingData() {
+        createLegacyDatabase(version = 11) { db ->
+            BASE_V1_SQL.forEach(db::execSQL)
+            AppDatabase.MIGRATION_1_2.migrate(db)
+            AppDatabase.MIGRATION_2_3.migrate(db)
+            AppDatabase.MIGRATION_3_4.migrate(db)
+            AppDatabase.MIGRATION_4_5.migrate(db)
+            AppDatabase.MIGRATION_5_6.migrate(db)
+            AppDatabase.MIGRATION_6_7.migrate(db)
+            AppDatabase.MIGRATION_7_8.migrate(db)
+            AppDatabase.MIGRATION_8_9.migrate(db)
+            AppDatabase.MIGRATION_9_10.migrate(db)
+            AppDatabase.MIGRATION_10_11.migrate(db)
+        }
+        val db = openRawDatabase(11)
+        try {
+            db.execSQL(
+                "INSERT INTO pets (id, name, species, breed, gender, birthDate, weightKg, " +
+                    "color, microchip, ownerName, ownerPhone, photoUri, notes, createdAt) " +
+                    "VALUES (1, 'Milo', 'dog', 'Golden', 'male', 0, 12.5, 'Gold', 'chip', " +
+                    "'Owner', 'phone', NULL, 'note', 1000)"
+            )
+            db.execSQL(
+                "INSERT INTO quick_statuses (id, authorUserId, authorName, petId, petName, " +
+                    "species, statusKey, content, createdAt) VALUES " +
+                    "(1, 'u1', 'Owner', 1, 'Milo', 'dog', 'walking', 'Walk', 2000)"
+            )
+            db.execSQL(
+                "INSERT INTO pet_profiles (id, ownerUserId, ownerName, petName, species, " +
+                    "breed, bio, createdAt) VALUES " +
+                    "(1, 'seed-x', 'X', 'Bông', 'cat', '', 'bio', 3000)"
+            )
+            db.execSQL(
+                "INSERT INTO meetups (id, hostPetId, ownerId, title, description, activity, " +
+                    "placeName, latitude, longitude, startAt, endAt, maxParticipants, status, " +
+                    "createdAt, eventType) VALUES (1, 1, 'owner', 'Walk', '', 'walk', 'Park', " +
+                    "NULL, NULL, 9000000000000, NULL, NULL, 'open', 3000, 'meetup')"
+            )
+            db.execSQL(
+                "INSERT INTO meetup_interests (id, meetupId, userId, status, createdAt, updatedAt) " +
+                    "VALUES (1, 1, 'u1', 'attending', 4000, 4000)"
+            )
+        } finally {
+            db.close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            12,
+            true,
+            AppDatabase.MIGRATION_11_12
+        )
+        try {
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM quick_statuses").use { it.singleInt() })
+            migrated.query(
+                "SELECT content, imageUri FROM quick_statuses WHERE id = 1"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Walk", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            migrated.query(
+                "SELECT petName, imageUri FROM pet_profiles WHERE id = 1"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Bông", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            migrated.query(
+                "SELECT status, petId FROM meetup_interests WHERE id = 1"
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("attending", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            // New columns accept values after migration.
+            migrated.execSQL(
+                "UPDATE quick_statuses SET imageUri = 'stored/a.jpg' WHERE id = 1"
+            )
+            migrated.execSQL(
+                "UPDATE meetup_interests SET petId = 1 WHERE id = 1"
+            )
+            assertEquals(
+                "stored/a.jpg",
+                migrated.query("SELECT imageUri FROM quick_statuses WHERE id = 1").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
+            )
+            assertEquals(
+                1L,
+                migrated.query("SELECT petId FROM meetup_interests WHERE id = 1").use {
+                    it.moveToFirst()
+                    it.getLong(0)
+                }
+            )
+        } finally {
+            migrated.close()
+        }
+    }
+
+    @Test
+    fun migrate10To11_createsRoadmapTablesAndPreservesExistingData() {
+        createLegacyDatabase(version = 10) { db ->
+            BASE_V1_SQL.forEach(db::execSQL)
+            AppDatabase.MIGRATION_1_2.migrate(db)
+            AppDatabase.MIGRATION_2_3.migrate(db)
+            AppDatabase.MIGRATION_3_4.migrate(db)
+            AppDatabase.MIGRATION_4_5.migrate(db)
+            AppDatabase.MIGRATION_5_6.migrate(db)
+            AppDatabase.MIGRATION_6_7.migrate(db)
+            AppDatabase.MIGRATION_7_8.migrate(db)
+            AppDatabase.MIGRATION_8_9.migrate(db)
+            AppDatabase.MIGRATION_9_10.migrate(db)
+        }
+        val db = openRawDatabase(10)
+        try {
+            db.execSQL(
+                "INSERT INTO pets (id, name, species, breed, gender, birthDate, weightKg, " +
+                    "color, microchip, ownerName, ownerPhone, photoUri, notes, createdAt) " +
+                    "VALUES (1, 'Milo', 'dog', 'Golden', 'male', 0, 12.5, 'Gold', 'chip', " +
+                    "'Owner', 'phone', NULL, 'note', 1000)"
+            )
+            db.execSQL(
+                "INSERT INTO posts (id, authorName, authorUserId, petName, speciesTag, content, " +
+                    "imageUri, createdAt, likeCount, likedByMe, commentCount, pendingSync, visibility) " +
+                    "VALUES (1, 'Owner', 'seed-minhanh', 'Milo', 'dog', 'Hello', NULL, 2000, 3, 1, 2, 0, 'public')"
+            )
+            db.execSQL(
+                "INSERT INTO meetups (id, hostPetId, ownerId, title, description, activity, " +
+                    "placeName, latitude, longitude, startAt, endAt, maxParticipants, status, " +
+                    "createdAt, eventType) VALUES (1, 1, 'owner', 'Walk', '', 'walk', 'Park', " +
+                    "NULL, NULL, 9000000000000, NULL, NULL, 'open', 3000, 'workshop')"
+            )
+        } finally {
+            db.close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            11,
+            true,
+            AppDatabase.MIGRATION_10_11
+        )
+        try {
+            for (table in listOf(
+                "quick_statuses", "pet_profiles", "follows", "pet_stories"
+            )) {
+                assertEquals(
+                    "missing table $table",
+                    1,
+                    migrated.query(
+                        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+                        arrayOf<Any>(table)
+                    ).use { it.singleInt() }
+                )
+            }
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM pets").use { it.singleInt() })
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM posts").use { it.singleInt() })
+            migrated.query("SELECT eventType FROM meetups WHERE id = 1").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("workshop", it.getString(0))
+            }
+            assertTrue(hasIndex(migrated, "follows", "index_follows_followerUserId_followeeUserId", unique = true))
+            assertTrue(hasIndex(migrated, "pet_stories", "index_pet_stories_expiresAt", unique = false))
+            assertTrue(hasIndex(migrated, "quick_statuses", "index_quick_statuses_createdAt", unique = false))
+        } finally {
+            migrated.close()
+        }
+    }
+
+    @Test
+    fun migrate9To10_defaultsExistingMeetupsToMeetupType() {
+        createLegacyDatabase(version = 9) { db ->
+            BASE_V1_SQL.forEach(db::execSQL)
+            AppDatabase.MIGRATION_1_2.migrate(db)
+            AppDatabase.MIGRATION_2_3.migrate(db)
+            AppDatabase.MIGRATION_3_4.migrate(db)
+            AppDatabase.MIGRATION_4_5.migrate(db)
+            AppDatabase.MIGRATION_5_6.migrate(db)
+            AppDatabase.MIGRATION_6_7.migrate(db)
+            AppDatabase.MIGRATION_7_8.migrate(db)
+            AppDatabase.MIGRATION_8_9.migrate(db)
+        }
+        val db = openRawDatabase(9)
+        try {
+            db.execSQL(
+                "INSERT INTO pets (id, name, species, breed, gender, birthDate, weightKg, " +
+                    "color, microchip, ownerName, ownerPhone, photoUri, notes, createdAt) " +
+                    "VALUES (1, 'Milo', 'dog', 'Golden', 'male', 0, 12.5, 'Gold', 'chip', " +
+                    "'Owner', 'phone', NULL, 'note', 1000)"
+            )
+            db.execSQL(
+                "INSERT INTO meetups (id, hostPetId, ownerId, title, description, activity, " +
+                    "placeName, latitude, longitude, startAt, endAt, maxParticipants, status, createdAt) " +
+                    "VALUES (1, 1, 'owner', 'Legacy meetup', '', 'walk', 'Park', NULL, NULL, " +
+                    "9000000000000, NULL, 5, 'open', 3000)"
+            )
+            db.execSQL(
+                "INSERT INTO meetup_requests (id, meetupId, requesterPetId, requesterId, message, " +
+                    "status, createdAt, respondedAt) VALUES (1, 1, 1, 'guest', 'hi', 'pending', 3100, NULL)"
+            )
+        } finally {
+            db.close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(
+            dbName,
+            10,
+            true,
+            AppDatabase.MIGRATION_9_10
+        )
+        try {
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM pets").use { it.singleInt() })
+            assertEquals(1, migrated.query("SELECT COUNT(*) FROM meetups").use { it.singleInt() })
+            migrated.query(
+                "SELECT title, eventType, maxParticipants FROM meetups WHERE id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Legacy meetup", cursor.getString(0))
+                assertEquals("meetup", cursor.getString(1))
+                assertEquals(5, cursor.getInt(2))
+            }
+            // Historical join requests are preserved untouched.
+            assertEquals(
+                1,
+                migrated.query("SELECT COUNT(*) FROM meetup_requests WHERE id = 1").use { it.singleInt() }
+            )
+            // New event types can be stored after migration.
+            migrated.execSQL(
+                "INSERT INTO meetups (id, hostPetId, ownerId, title, description, activity, " +
+                    "placeName, latitude, longitude, startAt, endAt, maxParticipants, status, " +
+                    "createdAt, eventType) VALUES (2, 1, 'owner', 'Workshop', '', 'socialize', " +
+                    "'Hall', NULL, NULL, 9000000000000, NULL, NULL, 'open', 4000, 'workshop')"
+            )
+            assertEquals(
+                "workshop",
+                migrated.query("SELECT eventType FROM meetups WHERE id = 2").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
+            )
+        } finally {
+            migrated.close()
+        }
+    }
+
+    @Test
+    fun migrate4To10_preservesDataAndBackfillsFeedAndImages() {
         createLegacyDatabase(version = 4) { db ->
             BASE_V1_SQL.forEach(db::execSQL)
             AppDatabase.MIGRATION_1_2.migrate(db)
@@ -231,19 +597,27 @@ class AppDatabaseMigrationTest {
 
         val migrated = helper.runMigrationsAndValidate(
             dbName,
-            9,
+            10,
             true,
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
             AppDatabase.MIGRATION_7_8,
-            AppDatabase.MIGRATION_8_9
+            AppDatabase.MIGRATION_8_9,
+            AppDatabase.MIGRATION_9_10
         )
         try {
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM pets WHERE id = 1").use { it.singleInt() })
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM posts WHERE id = 1").use { it.singleInt() })
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM comments WHERE id = 1").use { it.singleInt() })
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM meetups WHERE id = 1").use { it.singleInt() })
+            assertEquals(
+                "meetup",
+                migrated.query("SELECT eventType FROM meetups WHERE id = 1").use {
+                    it.moveToFirst()
+                    it.getString(0)
+                }
+            )
             assertEquals(
                 1,
                 migrated.query("SELECT COUNT(*) FROM meetup_requests WHERE id = 1").use { it.singleInt() }
@@ -355,14 +729,14 @@ class AppDatabaseMigrationTest {
     }
 
     @Test
-    fun migrate1To9_preservesBaseDataAndValidatesLatestSchema() {
+    fun migrate1To15_preservesBaseDataAndValidatesLatestSchema() {
         createLegacyDatabase(version = 1) { db ->
             BASE_V1_SQL.forEach(db::execSQL)
         }
         insertDogAndPost()
         val migrated = helper.runMigrationsAndValidate(
             dbName,
-            9,
+            15,
             true,
             *AppDatabase.ALL_MIGRATIONS
         )
@@ -371,6 +745,7 @@ class AppDatabaseMigrationTest {
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM posts").use { it.singleInt() })
             assertEquals(1, migrated.query("SELECT COUNT(*) FROM feed_items").use { it.singleInt() })
             assertEquals(0, migrated.query("SELECT COUNT(*) FROM post_images").use { it.singleInt() })
+            assertEquals(0, migrated.query("SELECT COUNT(*) FROM sync_entities").use { it.singleInt() })
         } finally {
             migrated.close()
         }
