@@ -40,17 +40,19 @@ danh bạ phòng khám và cộng đồng chia sẻ. Giao diện song ngữ Vi�
 | Cộng đồng (tuỳ chọn) | Firebase Firestore (BoM 33.7.0) |
 | Build | AGP 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 24 |
 
-## Nhóm phát triển và phân công
+## Nhóm phát triển và phân công theo chức năng
 
-Tỷ lệ dưới đây là khối lượng đóng góp dự kiến, tổng cộng 100%; không phải tỷ lệ số dòng code.
+Mỗi thành viên sở hữu một nhóm chức năng xuyên suốt UI, dữ liệu và kiểm thử. Tỷ lệ là khối lượng dự kiến, tổng cộng 100%; không phải tỷ lệ số dòng code.
 
-| Thành viên | Tỷ lệ | Phạm vi phụ trách |
-| --- | ---: | --- |
-| Hoàng ([dqhoang4-bot](https://github.com/dqhoang4-bot)) | 40% | Điều phối và tích hợp; trang chủ, điều hướng, cài đặt; build, kiểm thử hồi quy, README và phát hành. |
-| Trường ([TruongNguyen2703](https://github.com/TruongNguyen2703)) | 30% | Hồ sơ thú cưng và sức khỏe: Room, tiêm phòng / tẩy giun, bệnh án, cân nặng và lịch nhắc. |
-| Quang ([Quangdz1125](https://github.com/Quangdz1125)) | 30% | Cộng đồng và nội dung: bài đăng, thích / bình luận, đồng bộ offline-first, cẩm nang, tra cứu thức ăn và phòng khám. |
+| Thành viên | Tỷ lệ | Chức năng sở hữu | Phạm vi cụ thể |
+| --- | ---: | --- | --- |
+| Hoàng ([dqhoang4-bot](https://github.com/dqhoang4-bot)) | 40% | **Hồ sơ và chăm sóc sức khỏe** | Hồ sơ thú cưng; tiêm phòng / tẩy giun; bệnh án; cân nặng; nhắc lịch; QR hồ sơ; cẩm nang, tra cứu thức ăn và tìm phòng khám. |
+| Trường ([TruongNguyen2703](https://github.com/TruongNguyen2703)) | 30% | **Nhận nuôi và thú cưng thất lạc** | Tin nhận nuôi và đơn đăng ký; báo thú cưng thất lạc / tìm thấy, ghi nhận lần nhìn thấy; danh sách, chi tiết và trạng thái xử lý. |
+| Quang ([Quangdz1125](https://github.com/Quangdz1125)) | 30% | **Cộng đồng và giao lưu** | Bảng tin; bài đăng / ảnh; lượt thích, cảm xúc, lưu bài; bình luận / trả lời; buổi gặp mặt; nhật ký khoảnh khắc; hồ sơ cộng đồng và thông báo. |
 
-Mỗi thành viên nên làm việc trên nhánh riêng, tạo Pull Request nhỏ theo module và build / kiểm tra chức năng liên quan trước khi merge. Phần trăm là ước lượng khối lượng, có thể điều chỉnh khi nhóm thống nhất lại phạm vi.
+Mỗi người phụ trách chức năng của mình xuyên suốt giao diện, repository / dữ liệu và kiểm thử. Trường làm chủ dữ liệu và luồng nhận nuôi / thất lạc; Quang làm bảng tin tổng hợp và tương tác xã hội. Hai phần phối hợp qua hợp đồng dữ liệu feed, không sửa chồng logic nghiệp vụ của nhau.
+
+Làm việc trên nhánh riêng và gửi Pull Request theo chức năng; với thay đổi Room / migration hoặc điều hướng dùng chung, cần báo các chủ chức năng liên quan trước khi merge. Tỷ lệ có thể điều chỉnh khi nhóm thống nhất lại phạm vi.
 
 > **Lưu ý về Contributors trên GitHub:** danh sách thành viên ở đây ghi nhận nhóm và phân công. Biểu đồ Contributors của GitHub được tính từ commit đã vào nhánh mặc định, với email tác giả liên kết tài khoản GitHub; chỉ thêm tên vào README không tự tạo contribution.
 
