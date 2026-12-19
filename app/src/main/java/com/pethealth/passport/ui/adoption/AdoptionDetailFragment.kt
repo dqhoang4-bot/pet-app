@@ -69,7 +69,10 @@ class AdoptionDetailFragment : Fragment() {
             if (listing != null) {
                 currentListing = listing
                 bindListing(listing)
+                val isClosed = listing.status == AdoptionListing.STATUS_ADOPTED ||
+                    listing.status == AdoptionListing.STATUS_CLOSED
                 binding.ownerActions.visible(state.loaded && state.isOwner)
+                binding.btnEdit.visible(state.loaded && state.isOwner && !isClosed)
                 binding.ownerApplications.visible(state.loaded && state.isOwner)
                 binding.btnCloseListing.isEnabled =
                     listing.status != AdoptionListing.STATUS_ADOPTED &&
@@ -245,13 +248,16 @@ class AdoptionDetailFragment : Fragment() {
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(R.string.common_delete) { _, _ ->
                 viewLifecycleOwner.lifecycleScope.launch {
+                    errorHandled = true
                     try {
                         viewModel.delete()
                         toast(getString(R.string.adoption_listing_deleted))
                         findNavController().navigateUp()
                     } catch (error: CancellationException) {
+                        errorHandled = false
                         throw error
                     } catch (error: Exception) {
+                        errorHandled = false
                         toast(getString(R.string.adoption_action_failed))
                     }
                 }

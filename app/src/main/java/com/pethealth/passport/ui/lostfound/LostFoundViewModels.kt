@@ -12,11 +12,6 @@ object LostFoundViewModels {
     fun detail(container: AppContainer, reportId: Long) =
         LostFoundDetailViewModel(repository(container), reportId)
 
-    // TODO(Integrator): Wire the database DAO and stable local user ID through AppContainer.
-    @Suppress("UNUSED_PARAMETER")
     private fun repository(container: AppContainer): LostFoundRepository =
-        TODO(
-            "TODO(Integrator): expose LostFoundRepository from AppContainer after registering " +
-                "lostFoundDao and providing localUserId"
-        )
+        container.lostFoundRepository
 }

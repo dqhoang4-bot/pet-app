@@ -1,5 +1,6 @@
 package com.pethealth.passport.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -16,5 +17,15 @@ data class Post(
     val likeCount: Int = 0,
     val likedByMe: Boolean = false,
     val commentCount: Int = 0,
-    val pendingSync: Boolean = false
-)
+    val pendingSync: Boolean = false,
+    val petId: Long? = null,
+    @ColumnInfo(defaultValue = "'public'")
+    val visibility: String = VISIBILITY_PUBLIC,
+    val authorUserId: String? = null
+) {
+    companion object {
+        const val VISIBILITY_PUBLIC = "public"
+        const val VISIBILITY_PRIVATE = "private"
+        val VISIBILITIES = listOf(VISIBILITY_PUBLIC, VISIBILITY_PRIVATE)
+    }
+}

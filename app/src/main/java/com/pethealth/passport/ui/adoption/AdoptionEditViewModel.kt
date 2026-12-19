@@ -42,6 +42,13 @@ class AdoptionEditViewModel(
                     if (!adoptionRepository.isOwnerOfListing(listingId)) {
                         throw SecurityException("Only the listing owner can edit this listing")
                     }
+                    if (loadedListing.status == AdoptionListing.STATUS_ADOPTED ||
+                        loadedListing.status == AdoptionListing.STATUS_CLOSED
+                    ) {
+                        throw IllegalStateException(
+                            "Adoption listing ${listingId} cannot be edited from status ${loadedListing.status}"
+                        )
+                    }
                     _listing.value = loadedListing
                 } catch (error: CancellationException) {
                     throw error

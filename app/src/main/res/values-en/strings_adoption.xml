@@ -9,7 +9,6 @@
     <string name="adoption_my_applications_empty">You have not submitted any adoption applications.</string>
     <string name="adoption_filter_all">All</string>
     <string name="adoption_status_available">Looking for a home</string>
-    <string name="adoption_status_pending">Applications under review</string>
     <string name="adoption_status_adopted">Adopted</string>
     <string name="adoption_status_closed">Closed</string>
     <string name="adoption_status_unknown">Unknown</string>

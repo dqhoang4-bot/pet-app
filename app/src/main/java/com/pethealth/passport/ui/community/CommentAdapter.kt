@@ -8,8 +8,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pethealth.passport.data.local.entity.Comment
 import com.pethealth.passport.databinding.ItemCommentBinding
 import com.pethealth.passport.ui.common.relativeTime
+import com.pethealth.passport.ui.common.visible
 
-class CommentAdapter : ListAdapter<Comment, CommentAdapter.VH>(DIFF) {
+class CommentAdapter(
+    private val onReply: (Comment) -> Unit = {}
+) : ListAdapter<Comment, CommentAdapter.VH>(DIFF) {
 
     inner class VH(val binding: ItemCommentBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -29,6 +32,8 @@ class CommentAdapter : ListAdapter<Comment, CommentAdapter.VH>(DIFF) {
             txtAuthor.text = comment.authorName
             txtMeta.text = relativeTime(context, comment.createdAt)
             txtContent.text = comment.content
+            btnReply.visible(comment.parentId == null)
+            btnReply.setOnClickListener { onReply(comment) }
         }
     }
 

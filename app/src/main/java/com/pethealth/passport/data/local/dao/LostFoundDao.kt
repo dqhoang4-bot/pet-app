@@ -43,6 +43,12 @@ interface LostFoundDao {
     )
     fun observeSightings(reportId: Long): Flow<List<LostFoundSighting>>
 
+    @Query(
+        "SELECT * FROM lost_found_sightings " +
+            "WHERE reportId = :reportId ORDER BY createdAt DESC"
+    )
+    suspend fun getSightings(reportId: Long): List<LostFoundSighting>
+
     @Query("SELECT * FROM lost_found_sightings WHERE id = :id")
     suspend fun getSighting(id: Long): LostFoundSighting?
 
@@ -54,4 +60,10 @@ interface LostFoundDao {
 
     @Delete
     suspend fun deleteSighting(sighting: LostFoundSighting)
+
+    @Query("DELETE FROM lost_found_sightings")
+    suspend fun deleteAllSightings()
+
+    @Query("DELETE FROM lost_found_reports")
+    suspend fun deleteAllReports()
 }

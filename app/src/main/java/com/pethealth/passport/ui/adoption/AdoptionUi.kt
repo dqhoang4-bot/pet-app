@@ -12,7 +12,6 @@ internal fun AdoptionListing.statusLabel(context: Context): String =
     context.getString(
         when (status) {
             AdoptionListing.STATUS_AVAILABLE -> R.string.adoption_status_available
-            AdoptionListing.STATUS_PENDING -> R.string.adoption_status_pending
             AdoptionListing.STATUS_ADOPTED -> R.string.adoption_status_adopted
             AdoptionListing.STATUS_CLOSED -> R.string.adoption_status_closed
             else -> R.string.adoption_status_unknown
@@ -36,7 +35,7 @@ internal fun statusBackgroundColor(context: Context, status: String): Int =
         when (status) {
             AdoptionListing.STATUS_AVAILABLE, AdoptionApplication.STATUS_ACCEPTED ->
                 R.color.status_upcoming_bg
-            AdoptionListing.STATUS_PENDING, AdoptionApplication.STATUS_PENDING ->
+            AdoptionApplication.STATUS_PENDING ->
                 R.color.status_due_soon_bg
             AdoptionListing.STATUS_ADOPTED, AdoptionApplication.STATUS_REJECTED ->
                 R.color.brand_coral_soft
@@ -50,7 +49,7 @@ internal fun statusTextColor(context: Context, status: String): Int =
         when (status) {
             AdoptionListing.STATUS_AVAILABLE, AdoptionApplication.STATUS_ACCEPTED ->
                 R.color.status_upcoming
-            AdoptionListing.STATUS_PENDING, AdoptionApplication.STATUS_PENDING ->
+            AdoptionApplication.STATUS_PENDING ->
                 R.color.status_due_soon
             AdoptionListing.STATUS_ADOPTED, AdoptionApplication.STATUS_REJECTED ->
                 R.color.brand_coral

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/space_s"
+    android:layout_marginBottom="@dimen/space_s">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/imgMemoryPhoto"
+        android:layout_width="92dp"
+        android:layout_height="92dp"
+        android:contentDescription="@string/journey_image_content_desc"
+        android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.PetHealth.Rounded"
+        app:srcCompat="@drawable/bg_image_placeholder" />
+
+    <ImageView
+        android:id="@+id/btnRemove"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="3dp"
+        android:background="@drawable/bg_avatar_coral"
+        android:contentDescription="@string/common_delete"
+        android:padding="7dp"
+        android:src="@drawable/ic_close"
+        app:tint="@color/white" />
+</FrameLayout>

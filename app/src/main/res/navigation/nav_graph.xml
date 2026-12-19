@@ -76,15 +76,110 @@
     </fragment>
 
     <fragment
-        android:id="@+id/createPostFragment"
-        android:name="com.pethealth.passport.ui.community.CreatePostFragment"
-        android:label="@string/community_write_post" />
+        android:id="@+id/profileFragment"
+        android:name="com.pethealth.passport.ui.profile.ProfileFragment"
+        android:label="@string/profile_title" />
+
+    <fragment
+        android:id="@+id/notificationFragment"
+        android:name="com.pethealth.passport.ui.notification.NotificationFragment"
+        android:label="@string/notifications_title" />
 
     <fragment
         android:id="@+id/postDetailFragment"
         android:name="com.pethealth.passport.ui.community.PostDetailFragment"
         android:label="@string/community_post_title">
         <argument android:name="postId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/journeyFragment"
+        android:name="com.pethealth.passport.ui.journey.JourneyFragment"
+        android:label="@string/journey_title">
+        <argument android:name="petId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/memoryEditFragment"
+        android:name="com.pethealth.passport.ui.journey.MemoryEditFragment"
+        android:label="@string/journey_title">
+        <argument android:name="petId" app:argType="long" />
+        <argument android:name="memoryId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/meetupListFragment"
+        android:name="com.pethealth.passport.ui.meetup.MeetupListFragment"
+        android:label="@string/meetup_title" />
+
+    <fragment
+        android:id="@+id/meetupCreateFragment"
+        android:name="com.pethealth.passport.ui.meetup.MeetupCreateFragment"
+        android:label="@string/meetup_add" />
+
+    <fragment
+        android:id="@+id/meetupDetailFragment"
+        android:name="com.pethealth.passport.ui.meetup.MeetupDetailFragment"
+        android:label="@string/meetup_detail_title">
+        <argument android:name="meetupId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adoptionListFragment"
+        android:name="com.pethealth.passport.ui.adoption.AdoptionListFragment"
+        android:label="@string/adoption_title">
+        <argument
+            android:name="showMyApplications"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adoptionMyApplicationsFragment"
+        android:name="com.pethealth.passport.ui.adoption.AdoptionListFragment"
+        android:label="@string/adoption_my_applications">
+        <argument
+            android:name="showMyApplications"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adoptionDetailFragment"
+        android:name="com.pethealth.passport.ui.adoption.AdoptionDetailFragment"
+        android:label="@string/adoption_title">
+        <argument android:name="listingId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/adoptionEditFragment"
+        android:name="com.pethealth.passport.ui.adoption.AdoptionEditFragment"
+        android:label="@string/adoption_create_title">
+        <argument android:name="listingId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/lostFoundListFragment"
+        android:name="com.pethealth.passport.ui.lostfound.LostFoundListFragment"
+        android:label="@string/lost_found_title" />
+
+    <fragment
+        android:id="@+id/lostFoundDetailFragment"
+        android:name="com.pethealth.passport.ui.lostfound.LostFoundDetailFragment"
+        android:label="@string/lost_found_title">
+        <argument android:name="reportId" app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/lostFoundEditFragment"
+        android:name="com.pethealth.passport.ui.lostfound.LostFoundEditFragment"
+        android:label="@string/lost_found_create_title">
+        <argument android:name="reportId" app:argType="long" />
+        <argument
+            android:name="initialKind"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment

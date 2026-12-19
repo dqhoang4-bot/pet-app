@@ -12,11 +12,6 @@ object AdoptionViewModels {
     fun detail(container: AppContainer, listingId: Long) =
         AdoptionDetailViewModel(repository(container), listingId)
 
-    // TODO(Integrator): Wire the database DAO and stable local user ID through AppContainer.
-    @Suppress("UNUSED_PARAMETER")
     private fun repository(container: AppContainer): AdoptionRepository =
-        TODO(
-            "TODO(Integrator): expose AdoptionRepository from AppContainer after registering " +
-                "adoptionDao and providing localUserId"
-        )
+        container.adoptionRepository
 }

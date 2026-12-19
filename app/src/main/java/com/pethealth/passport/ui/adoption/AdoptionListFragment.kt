@@ -109,7 +109,6 @@ class AdoptionListFragment : Fragment() {
         )
         listOf(
             AdoptionListing.STATUS_AVAILABLE to R.string.adoption_status_available,
-            AdoptionListing.STATUS_PENDING to R.string.adoption_status_pending,
             AdoptionListing.STATUS_ADOPTED to R.string.adoption_status_adopted,
             AdoptionListing.STATUS_CLOSED to R.string.adoption_status_closed
         ).forEach { (status, label) ->

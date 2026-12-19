@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.pethealth.passport.data.local.entity.Comment
 import com.pethealth.passport.data.local.entity.Post
+import com.pethealth.passport.data.local.entity.PostImage
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -50,15 +51,39 @@ interface CommunityDao {
     @Query("SELECT * FROM comments WHERE postId = :postId ORDER BY createdAt ASC")
     suspend fun getComments(postId: Long): List<Comment>
 
+    @Query("SELECT * FROM comments WHERE id = :id")
+    suspend fun getComment(id: Long): Comment?
+
+    @Query("SELECT * FROM comments WHERE parentId = :parentId ORDER BY createdAt ASC")
+    suspend fun getReplies(parentId: Long): List<Comment>
+
     @Insert
     suspend fun insertComment(comment: Comment): Long
 
     @Delete
     suspend fun deleteComment(comment: Comment)
 
+    @Query("SELECT * FROM post_images ORDER BY postId ASC, position ASC")
+    fun observeAllImages(): Flow<List<PostImage>>
+
+    @Query("SELECT * FROM post_images WHERE postId = :postId ORDER BY position ASC, id ASC")
+    fun observeImages(postId: Long): Flow<List<PostImage>>
+
+    @Query("SELECT * FROM post_images WHERE postId = :postId ORDER BY position ASC, id ASC")
+    suspend fun getImages(postId: Long): List<PostImage>
+
+    @Insert
+    suspend fun insertImages(images: List<PostImage>)
+
+    @Query("DELETE FROM post_images WHERE postId = :postId")
+    suspend fun deleteImages(postId: Long)
+
     @Query("DELETE FROM posts")
     suspend fun deleteAllPosts()
 
     @Query("DELETE FROM comments")
     suspend fun deleteAllComments()
+
+    @Query("DELETE FROM post_images")
+    suspend fun deleteAllPostImages()
 }

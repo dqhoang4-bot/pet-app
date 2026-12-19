@@ -45,6 +45,15 @@ abstract class AdoptionDao {
     @Query("SELECT * FROM adoption_applications WHERE id = :id")
     abstract suspend fun getApplication(id: Long): AdoptionApplication?
 
+    @Query(
+        "SELECT * FROM adoption_applications " +
+            "WHERE listingId = :listingId AND applicantUserId = :applicantUserId LIMIT 1"
+    )
+    abstract suspend fun getApplicationByApplicant(
+        listingId: Long,
+        applicantUserId: String
+    ): AdoptionApplication?
+
     @Insert
     abstract suspend fun insertApplication(application: AdoptionApplication): Long
 
@@ -53,6 +62,12 @@ abstract class AdoptionDao {
 
     @Delete
     abstract suspend fun deleteApplication(application: AdoptionApplication)
+
+    @Query("DELETE FROM adoption_applications")
+    abstract suspend fun deleteAllApplications()
+
+    @Query("DELETE FROM adoption_listings")
+    abstract suspend fun deleteAllListings()
 
     @Transaction
     open suspend fun acceptApplicationTransaction(
@@ -81,7 +96,7 @@ abstract class AdoptionDao {
 
     @Query(
         "UPDATE adoption_listings SET status = 'adopted', updatedAt = :now " +
-            "WHERE id = :listingId AND status IN ('available', 'pending')"
+            "WHERE id = :listingId AND status = 'available'"
     )
     protected abstract suspend fun markListingAdopted(listingId: Long, now: Long): Int
 
