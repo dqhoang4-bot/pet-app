@@ -40,6 +40,20 @@ danh bạ phòng khám và cộng đồng chia sẻ. Giao diện song ngữ Vi�
 | Cộng đồng (tuỳ chọn) | Firebase Firestore (BoM 33.7.0) |
 | Build | AGP 8.7.3, Gradle 8.9, JDK 17, compileSdk 35, minSdk 24 |
 
+## Nhóm phát triển và phân công
+
+Tỷ lệ dưới đây là khối lượng đóng góp dự kiến, tổng cộng 100%; không phải tỷ lệ số dòng code.
+
+| Thành viên | Tỷ lệ | Phạm vi phụ trách |
+| --- | ---: | --- |
+| Hoàng ([dqhoang4-bot](https://github.com/dqhoang4-bot)) | 40% | Điều phối và tích hợp; trang chủ, điều hướng, cài đặt; build, kiểm thử hồi quy, README và phát hành. |
+| Trường ([TruongNguyen2703](https://github.com/TruongNguyen2703)) | 30% | Hồ sơ thú cưng và sức khỏe: Room, tiêm phòng / tẩy giun, bệnh án, cân nặng và lịch nhắc. |
+| Quang ([Quangdz1125](https://github.com/Quangdz1125)) | 30% | Cộng đồng và nội dung: bài đăng, thích / bình luận, đồng bộ offline-first, cẩm nang, tra cứu thức ăn và phòng khám. |
+
+Mỗi thành viên nên làm việc trên nhánh riêng, tạo Pull Request nhỏ theo module và build / kiểm tra chức năng liên quan trước khi merge. Phần trăm là ước lượng khối lượng, có thể điều chỉnh khi nhóm thống nhất lại phạm vi.
+
+> **Lưu ý về Contributors trên GitHub:** danh sách thành viên ở đây ghi nhận nhóm và phân công. Biểu đồ Contributors của GitHub được tính từ commit đã vào nhánh mặc định, với email tác giả liên kết tài khoản GitHub; chỉ thêm tên vào README không tự tạo contribution.
+
 ## Yêu cầu môi trường
 
 - Android Studio Ladybug trở lên (khuyến nghị) hoặc Android SDK command-line tools.
